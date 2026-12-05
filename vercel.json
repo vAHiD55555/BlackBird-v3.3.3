@@ -1,7 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "installCommand": "echo \"blackbird: no dependencies to install\"",
-  "buildCommand": "echo \"blackbird: standard library only, no build step\"",
   "functions": {
     "api/index.py": {
       "maxDuration": 60,
