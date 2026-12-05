@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+reference/
+var/*.jsonl
+var/*.json
+!var/bank/
+.env

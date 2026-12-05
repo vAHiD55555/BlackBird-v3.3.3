@@ -1,0 +1,8 @@
+{
+  "symbol": "BTCUSDT",
+  "candles_analyzed": 500,
+  "final_equity": 10000.0,
+  "peak_equity": 10000.0,
+  "mode": "paper_synthetic",
+  "timestamp": 1796333750.3823426
+}

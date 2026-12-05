@@ -1,0 +1,643 @@
+{
+  "generated_at_epoch": 1796463664.7533214,
+  "tehran_time": "2026-12-05T13:11:04.753315+03:30",
+  "date": "2026-12-05",
+  "hour": "13",
+  "capital": 10000.0,
+  "initial_capital": 10000.0,
+  "peak_equity": 10000.0,
+  "profit_loss": 0.0,
+  "profit_loss_daily": 0.0,
+  "profit_loss_pct": 0.0,
+  "account": {
+    "equity": 10000.0,
+    "peak": 10000.0,
+    "start_of_day": 10000.0,
+    "halted": false,
+    "day_key": ""
+  },
+  "risk": {
+    "limits": {
+      "daily_loss_pct": 0.04,
+      "drawdown_pct": 0.12,
+      "risk_per_trade": 0.005,
+      "max_position_fraction": 0.2,
+      "max_trades_per_day": 30,
+      "max_consecutive_losses": 4,
+      "cooldown_sec": 600.0,
+      "min_notional_usd": 15.0,
+      "max_symbol_exposure_pct": 0.25,
+      "max_net_exposure_pct": 0.7,
+      "max_open_positions": 8
+    },
+    "usage": {
+      "daily_loss_pct": 0.0,
+      "drawdown_pct": 0.0,
+      "headroom_daily_pct": 0.04,
+      "headroom_drawdown_pct": 0.12,
+      "trades_today": 0,
+      "consecutive_losses": 0,
+      "cooldown_remaining_sec": 0
+    }
+  },
+  "market": {
+    "symbol": "BTCUSDT",
+    "price": 100007.14,
+    "vwap": 100031.05,
+    "trend": "range",
+    "timestamp": 1796463664.7517016,
+    "stale": false,
+    "source": "synthetic-paper"
+  },
+  "modules": {
+    "security": {
+      "shield": {
+        "status": {
+          "healthy": true,
+          "threat_level": "green",
+          "message": ""
+        },
+        "ids": {
+          "stats": {
+            "inspected": 0,
+            "blocked": 0,
+            "quarantined": 0
+          },
+          "quarantined_ips": [],
+          "events": []
+        },
+        "noise_events": 0
+      },
+      "health": {
+        "healthy": true,
+        "threat_level": "green",
+        "quarantined": 0
+      },
+      "watch": {
+        "ts": 1796463664.7521966,
+        "overall": "red",
+        "model_used": "rule-based",
+        "summary": "تهدید بحرانی شناسایی شد — اقدام فوری لازم است.",
+        "checks": [
+          {
+            "id": "env_secrets",
+            "title": "متغیرهای محیطی حساس",
+            "ok": false,
+            "detail": "تنظیم نشده: ADMIN_TOKEN, TELEGRAM_BOT_TOKEN",
+            "severity": "high"
+          },
+          {
+            "id": "admin_token",
+            "title": "طول و وجود توکن مدیریت",
+            "ok": false,
+            "detail": "ضعیف یا تعریف نشده",
+            "severity": "critical"
+          },
+          {
+            "id": "quarantine",
+            "title": "IPهای قرنطینه‌شده",
+            "ok": true,
+            "detail": "0 آدرس در قرنطینه",
+            "severity": "low"
+          },
+          {
+            "id": "cloudflare",
+            "title": "سپر Cloudflare (Turnstile + IP)",
+            "ok": false,
+            "detail": "غیرفعال",
+            "severity": "medium"
+          },
+          {
+            "id": "google_auth",
+            "title": "احراز هویت گوگل",
+            "ok": false,
+            "detail": "غیرفعال",
+            "severity": "medium"
+          },
+          {
+            "id": "access_control",
+            "title": "کنترل دسترسی چندلایه",
+            "ok": false,
+            "detail": "ناقص",
+            "severity": "high"
+          },
+          {
+            "id": "_check_config_guard",
+            "title": "_check_config_guard",
+            "ok": false,
+            "detail": "خطا در بررسی: No module named 'blackbird.security.governance'",
+            "severity": "medium"
+          }
+        ],
+        "failed_count": 6
+      },
+      "ids_events": []
+    },
+    "notify": {
+      "channel": {
+        "enabled": false,
+        "stats": {
+          "sent": 0,
+          "queued": 0,
+          "failed": 0
+        },
+        "categories": {
+          "trade": "معاملات (ورود/خروج/سود)",
+          "risk": "ریسک و کنترل‌ها",
+          "security": "امنیت دیجیتال",
+          "health": "سلامت سیستم",
+          "opportunity": "فرصت‌های سرمایه‌گذاری",
+          "legal": "هشدارهای حقوقی"
+        },
+        "queue_size": 0
+      },
+      "informants": {
+        "profiles": {
+          "public": "گزارش عمومی (بدون جزئیات حساس)",
+          "angrybird": "گزارش محرمانهٔ معاملاتی"
+        }
+      },
+      "verification": "not_tested"
+    },
+    "legal": {
+      "jurisdiction": "IR",
+      "active_alerts": [],
+      "acknowledged": []
+    },
+    "architect": {
+      "identity": {
+        "name": "BlackBird",
+        "spirit": "بقا و سودآوری حداقلی، حتی بدون هوش مصنوعی یا شبکه (fail-safe).",
+        "philosophy": "حاکمیت داده‌محور؛ بدون ویرایش فایل روی سرور؛ فرمان‌پذیری از کارفرما.",
+        "values": [
+          "صداقت (بدون تقلب)",
+          "شفافیت (پنهان‌نکردن ضعف)",
+          "خودگردانی",
+          "انطباق حقوقی"
+        ],
+        "organs": {
+          "alpha": "بدن — معامله‌گر (مبنای ارزش‌گذاری)",
+          "beta": "ذهن — شورا و تصمیم",
+          "gamma": "ایمنی — دلفین و وتو",
+          "research": "پژوهش — کشف استراتژی",
+          "shield": "امنیت دیجیتال",
+          "legal": "مشاور حقوقی"
+        }
+      },
+      "proposals": []
+    },
+    "media": {
+      "sources": [
+        {
+          "id": "src-bloomberg",
+          "name": "Bloomberg",
+          "url": "https://www.bloomberg.com",
+          "category": "macro",
+          "trust": 0.85,
+          "value": 0.8,
+          "weight": 0.68,
+          "last_seen": 0.0,
+          "hits": 0
+        },
+        {
+          "id": "src-reuters",
+          "name": "Reuters",
+          "url": "https://www.reuters.com",
+          "category": "macro",
+          "trust": 0.9,
+          "value": 0.75,
+          "weight": 0.675,
+          "last_seen": 0.0,
+          "hits": 0
+        },
+        {
+          "id": "src-bybit-ann",
+          "name": "Bybit Announcements",
+          "url": "https://announcements.bybit.com",
+          "category": "market",
+          "trust": 0.75,
+          "value": 0.7,
+          "weight": 0.525,
+          "last_seen": 0.0,
+          "hits": 0
+        },
+        {
+          "id": "src-forexfactory",
+          "name": "ForexFactory",
+          "url": "https://www.forexfactory.com",
+          "category": "macro",
+          "trust": 0.7,
+          "value": 0.65,
+          "weight": 0.455,
+          "last_seen": 0.0,
+          "hits": 0
+        },
+        {
+          "id": "src-coindesk",
+          "name": "CoinDesk",
+          "url": "https://www.coindesk.com",
+          "category": "market",
+          "trust": 0.7,
+          "value": 0.6,
+          "weight": 0.42,
+          "last_seen": 0.0,
+          "hits": 0
+        },
+        {
+          "id": "src-cointelegraph",
+          "name": "Cointelegraph",
+          "url": "https://cointelegraph.com",
+          "category": "market",
+          "trust": 0.65,
+          "value": 0.55,
+          "weight": 0.358,
+          "last_seen": 0.0,
+          "hits": 0
+        }
+      ],
+      "recent": [],
+      "total_items": 0,
+      "top_source": {
+        "id": "src-bloomberg",
+        "name": "Bloomberg",
+        "url": "https://www.bloomberg.com",
+        "category": "macro",
+        "trust": 0.85,
+        "value": 0.8,
+        "weight": 0.68,
+        "last_seen": 0.0,
+        "hits": 0
+      }
+    },
+    "monitor": {
+      "cores": {
+        "alpha": {
+          "name": "alpha",
+          "cycles": 0,
+          "work_seconds": 0.0,
+          "load_ratio": 0.0,
+          "queue_depth": 0,
+          "errors": 0,
+          "upgrades_pending": 0,
+          "underutilized": true,
+          "last_heartbeat": 0.0,
+          "last_upgrade_check": 0.0
+        },
+        "beta": {
+          "name": "beta",
+          "cycles": 0,
+          "work_seconds": 0.0,
+          "load_ratio": 0.0,
+          "queue_depth": 0,
+          "errors": 0,
+          "upgrades_pending": 0,
+          "underutilized": true,
+          "last_heartbeat": 0.0,
+          "last_upgrade_check": 0.0
+        },
+        "gamma": {
+          "name": "gamma",
+          "cycles": 0,
+          "work_seconds": 0.0,
+          "load_ratio": 0.0,
+          "queue_depth": 0,
+          "errors": 0,
+          "upgrades_pending": 0,
+          "underutilized": true,
+          "last_heartbeat": 0.0,
+          "last_upgrade_check": 0.0
+        }
+      },
+      "underutilized": [
+        "alpha",
+        "beta",
+        "gamma"
+      ],
+      "needs_upgrade_check": [
+        "alpha",
+        "beta",
+        "gamma"
+      ]
+    },
+    "cost_benefit": {
+      "min_net_score": 0.2,
+      "total_evaluated": 0,
+      "accepted": 0,
+      "recent": []
+    },
+    "ministry": {
+      "consensus_threshold": 0.77,
+      "sources": {
+        "src-oversight-1": {
+          "id": "src-oversight-1",
+          "name": "منبع ناظر اول — اشراف کامل سازمان",
+          "oversight_level": "full",
+          "vote": null,
+          "reason": "",
+          "voted_at": 0.0
+        },
+        "src-oversight-2": {
+          "id": "src-oversight-2",
+          "name": "منبع ناظر دوم — اشراف کامل سازمان",
+          "oversight_level": "full",
+          "vote": null,
+          "reason": "",
+          "voted_at": 0.0
+        },
+        "src-oversight-3": {
+          "id": "src-oversight-3",
+          "name": "منبع ناظر سوم — اشراف کامل سازمان",
+          "oversight_level": "full",
+          "vote": null,
+          "reason": "",
+          "voted_at": 0.0
+        }
+      },
+      "decisions": [],
+      "total_decisions": 0,
+      "strategist": {
+        "consensus_threshold": 0.77,
+        "total_proposals": 0,
+        "recent": [],
+        "approved_count": 0,
+        "deployed_count": 0
+      },
+      "treasury": {
+        "total_trades": 0,
+        "total_daily_summaries": 0,
+        "recent_trades": [],
+        "lawyer_integrated": false
+      },
+      "lawyer": {
+        "total_reports": 0,
+        "recent": [],
+        "telegram_enabled": false
+      }
+    },
+    "email": {
+      "configured": false,
+      "smtp": "localhost:25",
+      "sent_count": 0,
+      "recent": []
+    },
+    "resources": {
+      "planner": {
+        "domains": [
+          "market",
+          "code",
+          "security",
+          "legal",
+          "research",
+          "operations",
+          "general"
+        ]
+      },
+      "selector": {
+        "total": 3,
+        "enabled": 3,
+        "models": [
+          {
+            "id": "ollama-llama3",
+            "name": "Llama 3 (اولاما محلی)",
+            "provider": "ollama",
+            "context": 8192,
+            "cost": 0.0,
+            "enabled": true
+          },
+          {
+            "id": "hf-mistral-7b",
+            "name": "Mistral 7B (هگینگ فیس)",
+            "provider": "huggingface",
+            "context": 8192,
+            "cost": 0.0,
+            "enabled": true
+          },
+          {
+            "id": "hf-code-llama",
+            "name": "Code Llama (هگینگ فیس)",
+            "provider": "huggingface",
+            "context": 16384,
+            "cost": 0.0,
+            "enabled": true
+          }
+        ]
+      },
+      "cost": {
+        "monthly_spent_usd": 0,
+        "monthly_budget_usd": 10.0,
+        "remaining_usd": 10.0,
+        "calls": 0
+      }
+    },
+    "cores": {
+      "alpha": {
+        "name": "alpha",
+        "cycles": 0,
+        "halted": false,
+        "trades_today": 0,
+        "open_position": false,
+        "last": null
+      },
+      "beta": {
+        "name": "beta",
+        "biases": [],
+        "angrybird": {
+          "score": 0.0,
+          "mature": false
+        }
+      },
+      "gamma": {
+        "name": "gamma",
+        "halted": false,
+        "halt_reason": "",
+        "daily_loss": 0.0,
+        "drawdown": 0.000294
+      },
+      "expected": [
+        "alpha",
+        "beta",
+        "gamma"
+      ],
+      "load": {
+        "cores": {
+          "alpha": {
+            "name": "alpha",
+            "cycles": 0,
+            "work_seconds": 0.0,
+            "load_ratio": 0.0,
+            "queue_depth": 0,
+            "errors": 0,
+            "upgrades_pending": 0,
+            "underutilized": true,
+            "last_heartbeat": 0.0,
+            "last_upgrade_check": 0.0
+          },
+          "beta": {
+            "name": "beta",
+            "cycles": 0,
+            "work_seconds": 0.0,
+            "load_ratio": 0.0,
+            "queue_depth": 0,
+            "errors": 0,
+            "upgrades_pending": 0,
+            "underutilized": true,
+            "last_heartbeat": 0.0,
+            "last_upgrade_check": 0.0
+          },
+          "gamma": {
+            "name": "gamma",
+            "cycles": 0,
+            "work_seconds": 0.0,
+            "load_ratio": 0.0,
+            "queue_depth": 0,
+            "errors": 0,
+            "upgrades_pending": 0,
+            "underutilized": true,
+            "last_heartbeat": 0.0,
+            "last_upgrade_check": 0.0
+          }
+        },
+        "underutilized": [
+          "alpha",
+          "beta",
+          "gamma"
+        ],
+        "needs_upgrade_check": [
+          "alpha",
+          "beta",
+          "gamma"
+        ]
+      }
+    },
+    "config_guard": {
+      "total_requests": 0,
+      "pending": 0,
+      "approved": 0,
+      "rejected": 0,
+      "ignored": 0,
+      "last_decision": null
+    },
+    "telegram": {
+      "enabled": false,
+      "stats": {
+        "updates": 0,
+        "commands": 0,
+        "errors": 0
+      },
+      "offset": 0
+    },
+    "analysis": {
+      "healthy": true,
+      "live": false,
+      "data_source": "synthetic-paper",
+      "opinions": [
+        {
+          "id": "analysis_provenance",
+          "source": "سیستم تحلیل",
+          "summary": "داده‌ی بازار این نمونه شبیه‌سازی‌شده (Paper) است؛ تحلیل زنده فعال نیست.",
+          "detail": "هیچ عدد بازاری جعل نشده است. این داشبورد با SyntheticProvider کار می‌کند؛ مسیر اجرای زنده (Bybit/Binance) در run_live است.",
+          "correctness": 0.0,
+          "confidence": "ندارد",
+          "supplementary": [
+            "داده: SyntheticProvider (Paper)",
+            "برای داده واقعی، مسیر run_live با فید bybit/binance",
+            "در حالت live، کلید API الزامی است"
+          ]
+        }
+      ]
+    },
+    "access": null
+  },
+  "organizations": {
+    "strategies": {
+      "total": 1,
+      "active": 1,
+      "strategies": [
+        {
+          "id": "1796116316333-02e130",
+          "name": "قاعدهٔ مبنا (Rulebook)",
+          "kind": "trend",
+          "regime": "any",
+          "params": {
+            "ema_fast": 12,
+            "ema_slow": 48,
+            "atr_period": 14,
+            "atr_mult": 1.5,
+            "rr": 2.0,
+            "min_edge_mult": 1.5,
+            "min_atr_mult": 1.2,
+            "max_hold_bars": 12,
+            "slope_lookback": 3
+          },
+          "source": "seeded",
+          "status": "active",
+          "created": 1796116316.3333452,
+          "last_used": 1796116316.759507,
+          "uses": 6,
+          "stats": {
+            "wins": 1,
+            "losses": 0,
+            "pnl": 19.030202,
+            "r_sum": 1.9484
+          }
+        }
+      ],
+      "best": {
+        "id": "1796116316333-02e130",
+        "name": "قاعدهٔ مبنا (Rulebook)",
+        "kind": "trend",
+        "regime": "any",
+        "params": {
+          "ema_fast": 12,
+          "ema_slow": 48,
+          "atr_period": 14,
+          "atr_mult": 1.5,
+          "rr": 2.0,
+          "min_edge_mult": 1.5,
+          "min_atr_mult": 1.2,
+          "max_hold_bars": 12,
+          "slope_lookback": 3
+        },
+        "source": "seeded",
+        "status": "active",
+        "created": 1796116316.3333452,
+        "last_used": 1796116316.759507,
+        "uses": 6,
+        "stats": {
+          "wins": 1,
+          "losses": 0,
+          "pnl": 19.030202,
+          "r_sum": 1.9484
+        }
+      }
+    },
+    "biases": [
+      {
+        "name": "trend-scout",
+        "bias": 0.5
+      },
+      {
+        "name": "range-scout",
+        "bias": 0.5
+      },
+      {
+        "name": "vwap-scout",
+        "bias": 0.5
+      },
+      {
+        "name": "angry-bird",
+        "bias": 0.5
+      }
+    ],
+    "angrybird": {
+      "score": 0.0,
+      "mature": false
+    }
+  },
+  "provenance": {
+    "mode": "paper",
+    "market": "synthetic-paper",
+    "engine": "deterministic-rules",
+    "note": "داده‌ی بازار شبیه‌سازی‌شده است؛ این داشبورد ادعای معامله‌ی زنده ندارد."
+  }
+}
