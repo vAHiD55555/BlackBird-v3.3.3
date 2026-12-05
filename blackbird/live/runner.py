@@ -11,6 +11,7 @@ from .brokers.rest import make_broker
 from .config import LiveConfig
 from .feeds import AutoFeed
 from ..models import Account, Side
+from ..security.redact import redact_text
 
 
 def _env_flag(name: str, default: str = "1") -> bool:
@@ -47,7 +48,7 @@ def run_one_tick(cfg: LiveConfig, bird: Any, feed: Any, broker: Any,
     try:
         data = feed.market(cfg.symbol)
     except Exception as exc:
-        err = f"feed error: {type(exc).__name__}: {exc}"
+        err = f"feed error: {type(exc).__name__}: {redact_text(exc)}"
         with lock:
             state["runner_last_error"] = err
         result["error"] = err
@@ -69,7 +70,7 @@ def run_one_tick(cfg: LiveConfig, bird: Any, feed: Any, broker: Any,
     try:
         cycle = bird.run_cycle(data)
     except Exception as exc:
-        err = f"cycle error: {type(exc).__name__}: {exc}"
+        err = f"cycle error: {type(exc).__name__}: {redact_text(exc)}"
         with lock:
             state["runner_last_error"] = err
         result["error"] = err
@@ -104,7 +105,7 @@ def run_one_tick(cfg: LiveConfig, bird: Any, feed: Any, broker: Any,
                     pass
     except Exception as exc:
         with lock:
-            state["runner_last_error"] = f"broker error: {type(exc).__name__}: {exc}"
+            state["runner_last_error"] = f"broker error: {type(exc).__name__}: {redact_text(exc)}"
 
     try:
         if hasattr(broker, "mark"):

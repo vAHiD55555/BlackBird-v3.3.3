@@ -36,6 +36,7 @@ from .lifecycle import BlackBird
 from .live.bank import StrategyBank
 from .live.config import LiveConfig
 from .live.brokers.rest import make_broker
+from .security.redact import install_global_redaction, redact_text
 from .live.runner import start_paper_runner, stop_paper_runner
 from .live.strategy import Strategy
 from .market import MarketHub, SyntheticProvider
@@ -82,6 +83,8 @@ LOCK = threading.RLock()
 
 # ── وضعیت سرور (در حافظه) ──
 CFG = LiveConfig.from_env()
+install_global_redaction()
+
 STATE = {
     "bird": BlackBird(Account(CFG.balance, CFG.balance, CFG.balance)),
     "hub": MarketHub(SyntheticProvider(seed=11)),

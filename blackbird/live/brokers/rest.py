@@ -12,6 +12,7 @@ import urllib.parse
 from typing import Optional
 
 from ...models import Order, Side
+from ...security.redact import redact_text
 from ..config import LiveConfig
 from ..http import LiveError, get_json, now_ms, post_json, sign_hmac, with_retries
 
@@ -119,8 +120,8 @@ class BybitBroker(_RestBroker):
         d = self._signed("POST", "/v5/order/create", body)
         ret = (d or {}).get("retCode", -1)
         if ret != 0:
-            raise LiveError(f"bybit: رد سفارش ({ret}) "
-                            f"{(d or {}).get('retMsg')}")
+            raise LiveError(redact_text(f"bybit: رد سفارش ({ret}) "
+                            f"{(d or {}).get('retMsg')}"))
         order.filled = False   # Limit: پرشدن بعداً تأیید می‌شود
         order.slippage = 0.0
         return order
@@ -137,7 +138,7 @@ class BybitBroker(_RestBroker):
         }
         d = self._signed("POST", "/v5/order/create", body)
         if (d or {}).get("retCode", -1) != 0:
-            raise LiveError(f"bybit: بستن ناموفق {(d or {}).get('retMsg')}")
+            raise LiveError(redact_text(f"bybit: بستن ناموفق {(d or {}).get('retMsg')}"))
         return 0.0
 
 
@@ -192,7 +193,7 @@ class BinanceBroker(_RestBroker):
         }
         d = self._signed("POST", "/fapi/v1/order", params)
         if (d or {}).get("code", -1) != 0:
-            raise LiveError(f"binance: رد سفارش {(d or {}).get('msg')}")
+            raise LiveError(redact_text(f"binance: رد سفارش {(d or {}).get('msg')}"))
         order.filled = False
         order.slippage = 0.0
         return order
@@ -202,7 +203,7 @@ class BinanceBroker(_RestBroker):
                   "quantity": f"{qty:.6f}", "reduceOnly": "true"}
         d = self._signed("POST", "/fapi/v1/order", params)
         if (d or {}).get("code", -1) != 0:
-            raise LiveError(f"binance: بستن ناموفق {(d or {}).get('msg')}")
+            raise LiveError(redact_text(f"binance: بستن ناموفق {(d or {}).get('msg')}"))
         return 0.0
 
 
