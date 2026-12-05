@@ -1,8 +1,5 @@
-# BlackBird — Project Notes
+# BlackBird Agents
 
-## کاربر
-- کاربر ADHD دارد. پاسخ‌های کوتاه، بولت‌دار.
+This file describes the agents used in BlackBird.
 
-## اجرا
-- python run_dashboard.py → پورت 20089
-- تست‌ها: python -m unittest discover -s tests -v
+BlackBird uses a multi-agent architecture for trading.
