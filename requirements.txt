@@ -1,6 +1,6 @@
 # BlackBird dependencies
-flask==3.0.0
+flask==3.1.3
 flash-cors==4.0.0
-python-dotenv==1.0.0
-requests==2.31.0
+python-dotenv==1.2.2
+requests==2.33.0
 python-dateutil==2.8.2
