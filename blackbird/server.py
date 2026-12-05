@@ -35,6 +35,8 @@ from urllib.parse import parse_qs, urlparse
 from .lifecycle import BlackBird
 from .live.bank import StrategyBank
 from .live.config import LiveConfig
+from .live.brokers.rest import make_broker
+from .live.runner import start_paper_runner, stop_paper_runner
 from .live.strategy import Strategy
 from .market import MarketHub, SyntheticProvider
 from .models import Account
@@ -87,6 +89,12 @@ STATE = {
     "data": None,
     "data_at": 0.0,
     "data_slot": -1,
+    "paper_broker": make_broker(CFG, CFG.var_dir / "broker_paper.json"),
+    "feed_source": "unknown",
+    "feed_symbol": CFG.symbol,
+    "feed_price": None,
+    "feed_updated_at": None,
+    "runner_last_error": None,
 }
 
 
@@ -244,6 +252,10 @@ def build_overview(user=None) -> dict:
             "day_key": bird.account.day_key,
         }
         risk = _risk_view(bird)
+        with LOCK:
+            feed_source = STATE.get("feed_source")
+            feed_price = STATE.get("feed_price")
+            feed_updated_at = STATE.get("feed_updated_at")
         market = {
             "symbol": data.symbol,
             "price": data.price,
@@ -251,7 +263,9 @@ def build_overview(user=None) -> dict:
             "trend": data.trend,
             "timestamp": data.timestamp,
             "stale": (time.time() - data.timestamp) * 1000 > bird.risk_limits.stale_price_ms,
-            "source": "synthetic-paper",
+            "source": feed_source or "synthetic-paper",
+            "feed_price": feed_price,
+            "feed_updated_at": feed_updated_at,
         }
         recent = bird.recent_entries(40)
         journal = {
@@ -263,6 +277,17 @@ def build_overview(user=None) -> dict:
         biases = bird.biases()
         angry = snap.get("angrybird", {})
         strategies = BANK.snapshot()
+        with LOCK:
+            broker = STATE.get("paper_broker")
+        try:
+            paper = broker.snapshot() if broker is not None and hasattr(broker, "snapshot") else {}
+        except Exception:
+            paper = {}
+        paper = paper or {}
+        paper["feed_source"] = STATE.get("feed_source")
+        paper["feed_price"] = STATE.get("feed_price")
+        paper["feed_updated_at"] = STATE.get("feed_updated_at")
+        paper["runner_error"] = STATE.get("runner_last_error")
 
     is_admin = bool(user and user.has_role(Role.ADMIN))
     # زمان تولید دادهٔ نمایش‌داده‌شده (نه زمان این درخواست)
@@ -322,6 +347,7 @@ def build_overview(user=None) -> dict:
         "biases": biases,
         "angrybird": angry,
         "strategies": strategies,
+        "paper": paper,
         "sections": sections,
         "vars": _safe(lambda: [
             {
@@ -522,10 +548,22 @@ class Handler(BaseHTTPRequestHandler):
             self._json({"status": "ok", "service": "blackbird"})
             return
         if path == "/api/public/status":
+            with LOCK:
+                feed_source = STATE.get("feed_source")
+                feed_symbol = STATE.get("feed_symbol", CFG.symbol)
+                feed_price = STATE.get("feed_price")
+                feed_updated_at = STATE.get("feed_updated_at")
             self._json({
                 "ok": True, "service": "blackbird", "status": "ok",
                 "auth_configured": ACCESS.google.enabled,
                 "members_configured": ACCESS.snapshot()["members_configured"],
+                "feed": {
+                    "source": feed_source,
+                    "symbol": feed_symbol,
+                    "price": feed_price,
+                    "last_update": feed_updated_at,
+                    "stale": bool(feed_updated_at) and (time.time() - float(feed_updated_at)) > 3 * 60,
+                },
             })
             return
 
@@ -1039,6 +1077,17 @@ def serve(host: str | None = None, port: int | None = None) -> None:
                 write_hourly_report()
             except Exception:
                 pass
+        except Exception:
+            pass
+
+    # ایمنی: در حالت live بدون کلید، سفارش واقعی ارسال نمی‌شود (fail-closed)
+    if CFG.is_live and not (CFG.api_key and CFG.api_secret):
+        print("⚠ MODE=live اما کلید صرافی تنظیم نشده — بروکر کاغذی استفاده می‌شود (fail-closed).")
+
+    # Paper-cycle runner (پیش‌فرض فعال)
+    if os.environ.get("PAPER_AUTORUN", "1").strip().lower() not in ("0", "false", "no", "off"):
+        try:
+            start_paper_runner()
         except Exception:
             pass
 

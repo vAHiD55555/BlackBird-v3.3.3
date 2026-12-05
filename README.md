@@ -113,3 +113,11 @@ dashboard/            index.html (داشبورد)، guide.html، demo.html
 dashboard/static/     app.css، app.js، guide.js، galaxy.js، فونت
 tests/                تست‌های واحد و امنیتی
 ```
+
+## متغیرهای محیطی جدید (Paper auto-runner)
+
+- `PAPER_AUTORUN` (پیش‌فرض `1`): اجرای خودکار چرخهٔ paper روی دادهٔ زنده.
+- `PAPER_CYCLE_SEC` (پیش‌فرض `60`): فاصلهٔ چرخه‌ها (ثانیه).
+- `BLACKBIRD_MODE=paper` (پیش‌فرض): فقط paper؛ `live` فقط با کلیدهای صرافی.
+- `BLACKBIRD_FEED=auto` (bybit → binance → synthetic).
+- `BLACKBIRD_SYMBOL=BTCUSDT`, `BLACKBIRD_INTERVAL=5`.

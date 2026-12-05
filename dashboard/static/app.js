@@ -230,8 +230,17 @@
       status.replaceChildren(el("span", { class: "dot" }),
         document.createTextNode(account.halted ? "متوقف" : "فعال"));
     }
+    var feed = data.market || {};
+    var feedSource = feed.source || "unknown";
+    var feedPrice = feed.feed_price != null ? feed.feed_price : feed.price;
+    var feedUpdated = feed.feed_updated_at;
+    var ageSec = feedUpdated ? Math.max(0, Math.round((Date.now()/1000) - Number(feedUpdated))) : null;
+    var stale = feed.stale || (feedSource === "synthetic") || (ageSec !== null && ageSec > 3 * 60);
+    var feedText = "منبع: " + feedSource + (feedPrice != null ? " · " + Number(feedPrice).toFixed(2) : "") +
+      (ageSec !== null ? " · " + ageSec + "s پیش" : "");
+    if (stale) feedText = "⚠ " + feedText;
     setText("stripMode", "حالت: " + (data.provenance && data.provenance.mode === "live" ? "زنده" : "Paper"));
-    setText("stripData", "داده: شبیه‌سازی (Paper)");
+    setText("stripData", feedText);
     setText("stripUpdated", "آخرین به‌روزرسانی: " + time(data.generated_at));
     setText("footProvenance", "Paper · موتور قاعده‌محور · داده شبیه‌سازی‌شده");
 
@@ -435,6 +444,7 @@
       errorsPill.textContent = hasErrors ? "هشدار: " + int(data.errors.length) + " بخش بارگذاری نشد" : "";
     }
 
+    renderPaper(data.paper || {});
     state.data = data;
     applySearch();
   }
@@ -469,6 +479,59 @@
         icon("i-left", "row-chevron")
       ]));
     });
+  }
+
+  function renderPaper(paper) {
+    paper = paper || {};
+    var sub = $("paperSub");
+    if (sub) {
+      var src = paper.feed_source || "unknown";
+      var age = paper.feed_updated_at ? Math.max(0, Math.round((Date.now()/1000) - Number(paper.feed_updated_at))) : null;
+      sub.textContent = "منبع: " + src + (age !== null ? " · " + age + "s پیش" : "") +
+        (paper.runner_error ? " · خطا: " + paper.runner_error : "");
+    }
+    var status = $("paperStatus");
+    if (status) {
+      var src2 = paper.feed_source || "";
+      status.className = "pill " + (src2 === "synthetic" ? "pill-warn" : "pill-ok");
+      status.textContent = src2 === "synthetic" ? "سنتتیک" : "زنده";
+    }
+    var body = $("paperBody");
+    if (body) {
+      var pairs = [];
+      pairs.push(["سرمایه", usdt(paper.equity)]);
+      pairs.push(["سود/زیان تحقق‌یافته", usdt(paper.realized_pnl)]);
+      pairs.push(["سود/زیان تحقق‌نیافته", usdt(paper.unrealized_pnl)]);
+      pairs.push(["کل سود/زیان", usdt(paper.total_pnl)]);
+      pairs.push(["پوزیشن باز", paper.position ? (paper.size + " @ " + paper.entry_price) : "ندارد"]);
+      pairs.push(["معاملات", int(paper.trades || 0) + " (برد " + int(paper.wins || 0) + ")"]);
+      pairs.push(["نرخ برد", (Number(paper.win_rate || 0) * 100).toFixed(1) + "%"]);
+      pairs.push(["کارمزد", usdt(paper.fees)]);
+      renderKV(body, pairs);
+    }
+    // sparkline from equity history if available
+    var canvas = $("paperSpark");
+    if (canvas && canvas.getContext) {
+      var ctx = canvas.getContext("2d");
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      var pts = state.paperEquityHistory = state.paperEquityHistory || [];
+      pts.push(Number(paper.equity || 0));
+      if (pts.length > 60) pts.shift();
+      if (pts.length >= 2) {
+        var min = Math.min.apply(null, pts);
+        var max = Math.max.apply(null, pts);
+        var range = (max - min) || 1;
+        ctx.strokeStyle = "#4f8cff";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        pts.forEach(function (v, i) {
+          var x = (i / (pts.length - 1)) * (canvas.width - 4) + 2;
+          var y = canvas.height - 4 - ((v - min) / range) * (canvas.height - 8);
+          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        });
+        ctx.stroke();
+      }
+    }
   }
 
   function renderRiskTable(limits, usage) {
@@ -967,7 +1030,7 @@
 
     state.timer = window.setInterval(function () {
       if (!document.hidden) load();
-    }, 15000);
+    }, 5000);
     document.addEventListener("visibilitychange", function () {
       if (!document.hidden) load();
     });
