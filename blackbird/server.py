@@ -370,7 +370,7 @@ class Handler(BaseHTTPRequestHandler):
             f"frame-ancestors {csp_ancestors}; form-action 'self'; "
             "img-src 'self' data: https://*.googleusercontent.com; "
             "script-src 'self' https://accounts.google.com/gsi/client; "
-            "style-src 'self'; font-src 'self'; connect-src 'self' https://accounts.google.com; "
+            "style-src 'self' 'unsafe-inline' https://accounts.google.com; font-src 'self' https://fonts.gstatic.com; connect-src 'self' https://accounts.google.com; "
             "frame-src https://accounts.google.com; worker-src 'none'",
         )
         if self._is_https():
