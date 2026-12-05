@@ -1,3 +1,9 @@
+[![Deploy to GitHub Pages](https://github.com/vAHiD55555/BlackBird-v3.3.3/actions/workflows/pages.yml/badge.svg)](https://github.com/vAHiD55555/BlackBird-v3.3.3/actions/workflows/pages.yml)
+[![Dependabot Updates](https://github.com/vAHiD55555/BlackBird-v3.3.3/actions/workflows/dependabot/dependabot-updates/badge.svg)](https://github.com/vAHiD55555/BlackBird-v3.3.3/actions/workflows/dependabot/dependabot-updates)
+[![Dependency Graph](https://github.com/vAHiD55555/BlackBird-v3.3.3/actions/workflows/dependabot/update-graph/badge.svg)](https://github.com/vAHiD55555/BlackBird-v3.3.3/actions/workflows/dependabot/update-graph)
+[![pages-build-deployment](https://github.com/vAHiD55555/BlackBird-v3.3.3/actions/workflows/pages/pages-build-deployment/badge.svg)](https://github.com/vAHiD55555/BlackBird-v3.3.3/actions/workflows/pages/pages-build-deployment)
+
+
 # BlackBird 3.1
 
 داشبورد عملیات سازمان بلک‌برد — بازطراحی‌شده با زبان بصری اپل و معماری تعاملی
