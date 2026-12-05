@@ -1,0 +1,2 @@
+[tool.vercel]
+entrypoint = "blackbird.server:Handler"

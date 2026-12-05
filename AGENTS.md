@@ -14,7 +14,7 @@
 - مسیرهای `/ops/*` نیاز به `ADMIN_TOKEN` دارند.
 
 ## اجرا و تست
-- اجرای چرخه کامل: `python main.py`
+- اجرای چرخه کامل: `python scripts/main.py`
 - داشبورد: `python run_dashboard.py` → http://127.0.0.1:20089
 - زیرساخت زنده (paper پیش‌فرض): `python run_live.py --once` / `--simulate N` / `Supervisor`
 - تست‌ها: `python -m unittest discover -s tests -v`
