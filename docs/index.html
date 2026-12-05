@@ -5,22 +5,43 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>BlackBird v3.3.3</title>
   <style>
-    body { font-family: system-ui, sans-serif; max-width: 720px; margin: 2rem auto; padding: 0 1rem; line-height: 1.7; }
-    h1 { margin-bottom: .25rem; }
-    .muted { color: #666; }
+    :root { color-scheme: light dark; }
+    body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; max-width: 760px;
+           margin: 2rem auto; padding: 0 1.25rem; line-height: 1.8; }
+    h1 { margin: 0 0 .25rem; letter-spacing: -.02em; }
+    h2 { margin: 2rem 0 .5rem; font-size: 1.1rem; }
+    .muted { color: #6b7280; margin-top: 0; }
+    ul { padding-inline-start: 1.25rem; }
+    li { margin: .35rem 0; }
     a { color: #0a58ca; }
-    code { background: #f3f3f3; padding: .1rem .3rem; border-radius: .25rem; }
+    code { background: rgba(127,127,127,.15); padding: .1rem .35rem; border-radius: .3rem; }
+    .card { border: 1px solid rgba(127,127,127,.35); border-radius: 12px; padding: 1rem 1.25rem; margin: 1rem 0; }
   </style>
 </head>
 <body>
   <h1>BlackBird v3.3.3</h1>
-  <p class="muted">داشبورد عملیات سازمان بلک‌برد — Apple/Microsoft UI، احراز هویت واقعی گوگل، دموی کهکشان.</p>
-  <p>این صفحهٔ پیش‌نمایش استاتیک GitHub Pages است. اپ واقعی یک سرور Python است و روی botkeep اجرا می‌شود.</p>
+  <p class="muted">داشبورد عملیات سازمان بلک‌برد — پایتون، فقط standard library.</p>
+
+  <div class="card">
+    <p>این صفحه پیش‌نمایش استاتیک GitHub Pages است. اپ اصلی یک سرور Python است و روی
+       پنل Botkeep اجرا می‌شود؛ نسخهٔ کامل هم روی Vercel دیپلوی می‌شود.</p>
+  </div>
+
+  <h2>لینک‌ها</h2>
   <ul>
     <li><a href="https://github.com/vAHiD55555/BlackBird-v3.3.3">مخزن GitHub</a></li>
-    <li><a href="https://github.com/vAHiD55555/BlackBird-v3.3.3/blob/master/blackbird-3.1.3.zip">دانلود زیپ استقرار</a></li>
-    <li><a href="https://github.com/vAHiD55555/BlackBird-v3.3.3/blob/master/DEPLOY-BOTKEEP.md">چک‌لیست استقرار botkeep</a></li>
+    <li><a href="https://github.com/vAHiD55555/BlackBird-v3.3.3/blob/master/README.md">README</a></li>
+    <li><a href="https://github.com/vAHiD55555/BlackBird-v3.3.3/blob/master/DEPLOY-BOTKEEP.md">چک‌لیست استقرار Botkeep</a></li>
+    <li><a href="https://st8pnj.bot-keep.xyz/">پنل Botkeep</a></li>
   </ul>
+
+  <h2>اجرای محلی</h2>
+  <ul>
+    <li><code>python3 run_dashboard.py</code> — داشبورد با فایل <code>.env</code> کنار خودش</li>
+    <li><code>python3 run_live.py</code> — فید لایو (Bybit → Binance → synthetic)</li>
+    <li><code>python3 -m pytest -q</code> — تست‌ها</li>
+  </ul>
+
   <p class="muted">بدون وابستگی خارجی؛ فقط Python standard library.</p>
 </body>
 </html>
