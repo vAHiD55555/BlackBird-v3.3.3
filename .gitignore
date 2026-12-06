@@ -2,6 +2,7 @@ __pycache__/
 *.pyc
 reference/
 var/*.jsonl
+var/cache/
 var/*.json
 !var/bank/
 .env

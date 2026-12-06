@@ -1,0 +1,748 @@
+{
+  "generated_at": "2026-12-06T11:41:54Z",
+  "symbol": "BTCUSDT",
+  "interval": "1h",
+  "market": "um",
+  "funding_applied": true,
+  "source": "data.binance.vision klines + UM fundingRate",
+  "data_quality": {
+    "candles": 59904,
+    "first": "2020-01-01 00:00",
+    "last": "2026-10-31 23:00",
+    "expected": 59904,
+    "missing_bars": 0,
+    "unreadable_files": 0,
+    "years": 6.84
+  },
+  "candles_used": 59904,
+  "grid_combos": 108,
+  "cost_realistic": {
+    "fee_per_side": 0.0006,
+    "slip_per_side": 0.0005,
+    "round_trip_pct": 0.22
+  },
+  "cost_optimistic": {
+    "fee_per_side": 0.0002,
+    "slip_per_side": 0.0,
+    "round_trip_pct": 0.04
+  },
+  "risk": {
+    "risk_per_trade": 0.005,
+    "max_trades_day": 30,
+    "daily_loss_limit": 0.04,
+    "total_loss_limit": 0.12
+  },
+  "A_default_params_holdout": {
+    "params": {
+      "ema_fast": 12,
+      "ema_slow": 48,
+      "atr_mult": 1.5,
+      "rr": 2.0,
+      "min_edge_mult": 1.5,
+      "min_atr_mult": 1.2,
+      "max_hold_bars": 12
+    },
+    "in_sample": {
+      "trades": 361,
+      "wins": 133,
+      "win_rate": 36.8,
+      "avg_r": -0.0647,
+      "sum_r": -23.339,
+      "profit_factor": 0.792,
+      "avg_bars": 7.83,
+      "longs": 210,
+      "shorts": 151,
+      "avg_r_long": -0.0546,
+      "avg_r_short": -0.0786,
+      "fees": 792.14,
+      "p_value": 0.9663,
+      "mean_r_ci": [
+        -0.1293,
+        0.0072
+      ],
+      "return_pct": -11.2,
+      "max_dd_pct": 12.02,
+      "window": [
+        "2020-01-01 00:00",
+        "2024-10-13 03:00"
+      ]
+    },
+    "out_of_sample": {
+      "trades": 215,
+      "wins": 81,
+      "win_rate": 37.7,
+      "avg_r": -0.0825,
+      "sum_r": -17.739,
+      "profit_factor": 0.72,
+      "avg_bars": 7.62,
+      "longs": 132,
+      "shorts": 83,
+      "avg_r_long": -0.0485,
+      "avg_r_short": -0.1365,
+      "fees": 503.79,
+      "p_value": 0.9803,
+      "mean_r_ci": [
+        -0.1588,
+        -0.0031
+      ],
+      "return_pct": -8.57,
+      "max_dd_pct": 12.01,
+      "window": [
+        "2024-10-13 04:00",
+        "2026-10-31 23:00"
+      ]
+    }
+  },
+  "B_walk_forward_realistic_cost": {
+    "folds": [
+      {
+        "is_start": "2020-01-01 00:00",
+        "oos_start": "2020-12-31 06:43",
+        "oos_end": "2021-04-01 14:24",
+        "chosen": {
+          "ema_fast": 20,
+          "ema_slow": 100,
+          "rr": 1.5,
+          "atr_mult": 2.0,
+          "max_hold_bars": 24
+        },
+        "is_trades": 436,
+        "is_sum_r": 7.953,
+        "is_combos_positive": 8,
+        "oos_trades": 109,
+        "oos_avg_r": -0.0872,
+        "oos_sum_r": -9.505,
+        "oos_return_pct": -4.78,
+        "oos_halted": false
+      },
+      {
+        "is_start": "2020-04-01 07:40",
+        "oos_start": "2021-04-01 14:24",
+        "oos_end": "2021-07-01 22:04",
+        "chosen": {
+          "ema_fast": 20,
+          "ema_slow": 100,
+          "rr": 2.5,
+          "atr_mult": 2.0,
+          "max_hold_bars": 24
+        },
+        "is_trades": 372,
+        "is_sum_r": 1.83,
+        "is_combos_positive": 2,
+        "oos_trades": 95,
+        "oos_avg_r": 0.024,
+        "oos_sum_r": 2.283,
+        "oos_return_pct": 0.98,
+        "oos_halted": false
+      },
+      {
+        "is_start": "2020-07-01 15:21",
+        "oos_start": "2021-07-01 22:04",
+        "oos_end": "2021-10-01 05:45",
+        "chosen": {
+          "ema_fast": 8,
+          "ema_slow": 100,
+          "rr": 1.5,
+          "atr_mult": 2.0,
+          "max_hold_bars": 24
+        },
+        "is_trades": 500,
+        "is_sum_r": 21.223,
+        "is_combos_positive": 19,
+        "oos_trades": 109,
+        "oos_avg_r": -0.0111,
+        "oos_sum_r": -1.21,
+        "oos_return_pct": -0.71,
+        "oos_halted": false
+      },
+      {
+        "is_start": "2020-09-30 23:02",
+        "oos_start": "2021-10-01 05:45",
+        "oos_end": "2021-12-31 13:26",
+        "chosen": {
+          "ema_fast": 8,
+          "ema_slow": 100,
+          "rr": 1.5,
+          "atr_mult": 2.0,
+          "max_hold_bars": 24
+        },
+        "is_trades": 496,
+        "is_sum_r": 25.679,
+        "is_combos_positive": 15,
+        "oos_trades": 113,
+        "oos_avg_r": -0.1394,
+        "oos_sum_r": -15.753,
+        "oos_return_pct": -7.66,
+        "oos_halted": false
+      },
+      {
+        "is_start": "2020-12-31 06:43",
+        "oos_start": "2021-12-31 13:26",
+        "oos_end": "2022-04-01 21:07",
+        "chosen": {
+          "ema_fast": 8,
+          "ema_slow": 48,
+          "rr": 1.5,
+          "atr_mult": 2.0,
+          "max_hold_bars": 24
+        },
+        "is_trades": 509,
+        "is_sum_r": 0.875,
+        "is_combos_positive": 1,
+        "oos_trades": 127,
+        "oos_avg_r": -0.0039,
+        "oos_sum_r": -0.501,
+        "oos_return_pct": -0.36,
+        "oos_halted": false
+      },
+      {
+        "is_start": "2021-04-01 14:24",
+        "oos_start": "2022-04-01 21:07",
+        "oos_end": "2022-07-02 04:48",
+        "chosen": {
+          "ema_fast": 8,
+          "ema_slow": 48,
+          "rr": 1.5,
+          "atr_mult": 2.0,
+          "max_hold_bars": 24
+        },
+        "is_trades": 500,
+        "is_sum_r": 2.519,
+        "is_combos_positive": 1,
+        "oos_trades": 128,
+        "oos_avg_r": -0.0366,
+        "oos_sum_r": -4.685,
+        "oos_return_pct": -2.43,
+        "oos_halted": false
+      },
+      {
+        "is_start": "2021-07-01 22:04",
+        "oos_start": "2022-07-02 04:48",
+        "oos_end": "2022-10-01 12:28",
+        "chosen": {
+          "ema_fast": 8,
+          "ema_slow": 100,
+          "rr": 2.5,
+          "atr_mult": 1.5,
+          "max_hold_bars": 24
+        },
+        "is_trades": 207,
+        "is_sum_r": -15.46,
+        "is_combos_positive": 0,
+        "oos_trades": 115,
+        "oos_avg_r": -0.0704,
+        "oos_sum_r": -8.097,
+        "oos_return_pct": -4.05,
+        "oos_halted": false
+      },
+      {
+        "is_start": "2021-10-01 05:45",
+        "oos_start": "2022-10-01 12:28",
+        "oos_end": "2022-12-31 20:09",
+        "chosen": {
+          "ema_fast": 8,
+          "ema_slow": 48,
+          "rr": 1.5,
+          "atr_mult": 2.0,
+          "max_hold_bars": 24
+        },
+        "is_trades": 320,
+        "is_sum_r": -18.05,
+        "is_combos_positive": 0,
+        "oos_trades": 101,
+        "oos_avg_r": -0.0742,
+        "oos_sum_r": -7.497,
+        "oos_return_pct": -3.72,
+        "oos_halted": false
+      },
+      {
+        "is_start": "2021-12-31 13:26",
+        "oos_start": "2022-12-31 20:09",
+        "oos_end": "2023-04-02 03:50",
+        "chosen": {
+          "ema_fast": 20,
+          "ema_slow": 34,
+          "rr": 2.5,
+          "atr_mult": 1.0,
+          "max_hold_bars": 12
+        },
+        "is_trades": 261,
+        "is_sum_r": -16.367,
+        "is_combos_positive": 0,
+        "oos_trades": 106,
+        "oos_avg_r": -0.0543,
+        "oos_sum_r": -5.757,
+        "oos_return_pct": -2.88,
+        "oos_halted": false
+      },
+      {
+        "is_start": "2022-04-01 21:07",
+        "oos_start": "2023-04-02 03:50",
+        "oos_end": "2023-07-02 11:31",
+        "chosen": {
+          "ema_fast": 20,
+          "ema_slow": 34,
+          "rr": 2.5,
+          "atr_mult": 2.0,
+          "max_hold_bars": 24
+        },
+        "is_trades": 241,
+        "is_sum_r": -10.818,
+        "is_combos_positive": 0,
+        "oos_trades": 44,
+        "oos_avg_r": 0.0323,
+        "oos_sum_r": 1.423,
+        "oos_return_pct": 0.68,
+        "oos_halted": false
+      },
+      {
+        "is_start": "2022-07-02 04:48",
+        "oos_start": "2023-07-02 11:31",
+        "oos_end": "2023-10-01 19:12",
+        "chosen": {
+          "ema_fast": 20,
+          "ema_slow": 34,
+          "rr": 2.5,
+          "atr_mult": 2.0,
+          "max_hold_bars": 24
+        },
+        "is_trades": 208,
+        "is_sum_r": -6.724,
+        "is_combos_positive": 0,
+        "oos_trades": 21,
+        "oos_avg_r": -0.1709,
+        "oos_sum_r": -3.589,
+        "oos_return_pct": -1.79,
+        "oos_halted": false
+      },
+      {
+        "is_start": "2022-10-01 12:28",
+        "oos_start": "2023-10-01 19:12",
+        "oos_end": "2024-01-01 02:52",
+        "chosen": {
+          "ema_fast": 20,
+          "ema_slow": 34,
+          "rr": 2.5,
+          "atr_mult": 2.0,
+          "max_hold_bars": 24
+        },
+        "is_trades": 166,
+        "is_sum_r": -7.366,
+        "is_combos_positive": 0,
+        "oos_trades": 48,
+        "oos_avg_r": -0.0545,
+        "oos_sum_r": -2.616,
+        "oos_return_pct": -1.34,
+        "oos_halted": false
+      },
+      {
+        "is_start": "2022-12-31 20:09",
+        "oos_start": "2024-01-01 02:52",
+        "oos_end": "2024-04-01 10:33",
+        "chosen": {
+          "ema_fast": 20,
+          "ema_slow": 34,
+          "rr": 2.5,
+          "atr_mult": 2.0,
+          "max_hold_bars": 24
+        },
+        "is_trades": 169,
+        "is_sum_r": -6.849,
+        "is_combos_positive": 0,
+        "oos_trades": 61,
+        "oos_avg_r": -0.052,
+        "oos_sum_r": -3.172,
+        "oos_return_pct": -1.64,
+        "oos_halted": false
+      },
+      {
+        "is_start": "2023-04-02 03:50",
+        "oos_start": "2024-04-01 10:33",
+        "oos_end": "2024-07-01 18:14",
+        "chosen": {
+          "ema_fast": 20,
+          "ema_slow": 34,
+          "rr": 1.5,
+          "atr_mult": 2.0,
+          "max_hold_bars": 24
+        },
+        "is_trades": 208,
+        "is_sum_r": -6.684,
+        "is_combos_positive": 0,
+        "oos_trades": 60,
+        "oos_avg_r": -0.1464,
+        "oos_sum_r": -8.783,
+        "oos_return_pct": -4.33,
+        "oos_halted": false
+      },
+      {
+        "is_start": "2023-07-02 11:31",
+        "oos_start": "2024-07-01 18:14",
+        "oos_end": "2024-10-01 01:55",
+        "chosen": {
+          "ema_fast": 20,
+          "ema_slow": 34,
+          "rr": 1.5,
+          "atr_mult": 2.0,
+          "max_hold_bars": 24
+        },
+        "is_trades": 220,
+        "is_sum_r": -15.614,
+        "is_combos_positive": 0,
+        "oos_trades": 83,
+        "oos_avg_r": -0.0601,
+        "oos_sum_r": -4.986,
+        "oos_return_pct": -2.53,
+        "oos_halted": false
+      },
+      {
+        "is_start": "2023-10-01 19:12",
+        "oos_start": "2024-10-01 01:55",
+        "oos_end": "2024-12-31 09:36",
+        "chosen": {
+          "ema_fast": 8,
+          "ema_slow": 34,
+          "rr": 1.5,
+          "atr_mult": 2.0,
+          "max_hold_bars": 24
+        },
+        "is_trades": 456,
+        "is_sum_r": -11.447,
+        "is_combos_positive": 0,
+        "oos_trades": 119,
+        "oos_avg_r": -0.0505,
+        "oos_sum_r": -6.011,
+        "oos_return_pct": -3.03,
+        "oos_halted": false
+      },
+      {
+        "is_start": "2024-01-01 02:52",
+        "oos_start": "2024-12-31 09:36",
+        "oos_end": "2025-04-01 17:16",
+        "chosen": {
+          "ema_fast": 20,
+          "ema_slow": 100,
+          "rr": 1.5,
+          "atr_mult": 2.0,
+          "max_hold_bars": 24
+        },
+        "is_trades": 451,
+        "is_sum_r": 0.156,
+        "is_combos_positive": 2,
+        "oos_trades": 112,
+        "oos_avg_r": -0.1672,
+        "oos_sum_r": -18.724,
+        "oos_return_pct": -9.0,
+        "oos_halted": false
+      },
+      {
+        "is_start": "2024-04-01 10:33",
+        "oos_start": "2025-04-01 17:16",
+        "oos_end": "2025-07-02 00:57",
+        "chosen": {
+          "ema_fast": 8,
+          "ema_slow": 100,
+          "rr": 1.5,
+          "atr_mult": 2.0,
+          "max_hold_bars": 24
+        },
+        "is_trades": 472,
+        "is_sum_r": -19.513,
+        "is_combos_positive": 0,
+        "oos_trades": 124,
+        "oos_avg_r": -0.0794,
+        "oos_sum_r": -9.84,
+        "oos_return_pct": -4.85,
+        "oos_halted": false
+      },
+      {
+        "is_start": "2024-07-01 18:14",
+        "oos_start": "2025-07-02 00:57",
+        "oos_end": "2025-10-01 08:38",
+        "chosen": {
+          "ema_fast": 12,
+          "ema_slow": 34,
+          "rr": 1.5,
+          "atr_mult": 2.0,
+          "max_hold_bars": 24
+        },
+        "is_trades": 335,
+        "is_sum_r": -8.304,
+        "is_combos_positive": 0,
+        "oos_trades": 69,
+        "oos_avg_r": -0.1149,
+        "oos_sum_r": -7.925,
+        "oos_return_pct": -3.9,
+        "oos_halted": false
+      },
+      {
+        "is_start": "2024-10-01 01:55",
+        "oos_start": "2025-10-01 08:38",
+        "oos_end": "2025-12-31 16:19",
+        "chosen": {
+          "ema_fast": 8,
+          "ema_slow": 48,
+          "rr": 2.5,
+          "atr_mult": 2.0,
+          "max_hold_bars": 24
+        },
+        "is_trades": 166,
+        "is_sum_r": -15.546,
+        "is_combos_positive": 0,
+        "oos_trades": 100,
+        "oos_avg_r": -0.0492,
+        "oos_sum_r": -4.916,
+        "oos_return_pct": -2.49,
+        "oos_halted": false
+      },
+      {
+        "is_start": "2024-12-31 09:36",
+        "oos_start": "2025-12-31 16:19",
+        "oos_end": "2026-04-02 00:00",
+        "chosen": {
+          "ema_fast": 12,
+          "ema_slow": 34,
+          "rr": 2.5,
+          "atr_mult": 2.0,
+          "max_hold_bars": 24
+        },
+        "is_trades": 189,
+        "is_sum_r": -20.379,
+        "is_combos_positive": 0,
+        "oos_trades": 90,
+        "oos_avg_r": -0.0411,
+        "oos_sum_r": -3.701,
+        "oos_return_pct": -1.92,
+        "oos_halted": false
+      },
+      {
+        "is_start": "2025-04-01 17:16",
+        "oos_start": "2026-04-02 00:00",
+        "oos_end": "2026-07-02 07:40",
+        "chosen": {
+          "ema_fast": 20,
+          "ema_slow": 34,
+          "rr": 2.5,
+          "atr_mult": 2.0,
+          "max_hold_bars": 24
+        },
+        "is_trades": 204,
+        "is_sum_r": -17.647,
+        "is_combos_positive": 0,
+        "oos_trades": 47,
+        "oos_avg_r": -0.0543,
+        "oos_sum_r": -2.552,
+        "oos_return_pct": -1.3,
+        "oos_halted": false
+      },
+      {
+        "is_start": "2025-07-02 00:57",
+        "oos_start": "2026-07-02 07:40",
+        "oos_end": "2026-10-01 15:21",
+        "chosen": {
+          "ema_fast": 20,
+          "ema_slow": 34,
+          "rr": 2.5,
+          "atr_mult": 2.0,
+          "max_hold_bars": 24
+        },
+        "is_trades": 205,
+        "is_sum_r": -17.234,
+        "is_combos_positive": 0,
+        "oos_trades": 33,
+        "oos_avg_r": -0.0528,
+        "oos_sum_r": -1.742,
+        "oos_return_pct": -0.89,
+        "oos_halted": false
+      }
+    ],
+    "oos_aggregate": {
+      "trades": 2014,
+      "wins": 803,
+      "win_rate": 39.9,
+      "avg_r": -0.0635,
+      "sum_r": -127.854,
+      "profit_factor": 0.832,
+      "avg_bars": 13.58,
+      "longs": 1039,
+      "shorts": 975,
+      "avg_r_long": -0.0876,
+      "avg_r_short": -0.0378,
+      "fees": 4549.65,
+      "p_value": 0.9998,
+      "mean_r_ci": [
+        -0.0983,
+        -0.0278
+      ],
+      "compounded_return_pct": -48.08,
+      "compounded_max_dd_pct": 48.08,
+      "avg_is_combos_positive": 2.1
+    },
+    "folds_total": 23,
+    "folds_with_10plus_trades": 23,
+    "folds_profitable": 2
+  },
+  "C_walk_forward_maker_only_cost": {
+    "oos_aggregate": {
+      "trades": 3239,
+      "wins": 1276,
+      "win_rate": 39.4,
+      "avg_r": 0.0023,
+      "sum_r": 7.571,
+      "profit_factor": 1.008,
+      "avg_bars": 11.52,
+      "longs": 1664,
+      "shorts": 1575,
+      "avg_r_long": -0.0093,
+      "avg_r_short": 0.0146,
+      "fees": 2523.6,
+      "p_value": 0.4256,
+      "mean_r_ci": [
+        -0.0221,
+        0.0264
+      ],
+      "compounded_return_pct": 1.77,
+      "compounded_max_dd_pct": 15.04,
+      "avg_is_combos_positive": 36.8
+    },
+    "folds_profitable": 11,
+    "folds_total": 23
+  },
+  "D_walk_forward_entry_next_open": {
+    "oos_aggregate": {
+      "trades": 1972,
+      "wins": 778,
+      "win_rate": 39.5,
+      "avg_r": -0.0657,
+      "sum_r": -129.65,
+      "profit_factor": 0.829,
+      "avg_bars": 13.1,
+      "longs": 1002,
+      "shorts": 970,
+      "avg_r_long": -0.0807,
+      "avg_r_short": -0.0503,
+      "fees": 4476.55,
+      "p_value": 0.9998,
+      "mean_r_ci": [
+        -0.1017,
+        -0.0279
+      ],
+      "compounded_return_pct": -48.58,
+      "compounded_max_dd_pct": 50.0,
+      "avg_is_combos_positive": 1.8
+    },
+    "folds_profitable": 3,
+    "folds_total": 23
+  },
+  "F_walk_forward_zero_cost": {
+    "oos_aggregate": {
+      "trades": 3568,
+      "wins": 1423,
+      "win_rate": 39.9,
+      "avg_r": 0.0097,
+      "sum_r": 34.597,
+      "profit_factor": 1.036,
+      "avg_bars": 10.57,
+      "longs": 1829,
+      "shorts": 1739,
+      "avg_r_long": 0.0045,
+      "avg_r_short": 0.0152,
+      "fees": 0.0,
+      "p_value": 0.1958,
+      "mean_r_ci": [
+        -0.013,
+        0.0332
+      ],
+      "compounded_return_pct": 16.49,
+      "compounded_max_dd_pct": 10.4,
+      "avg_is_combos_positive": 77.1
+    },
+    "folds_profitable": 15,
+    "folds_total": 23
+  },
+  "G_walk_forward_long_only": {
+    "oos_aggregate": {
+      "trades": 1108,
+      "wins": 429,
+      "win_rate": 38.7,
+      "avg_r": -0.0756,
+      "sum_r": -83.806,
+      "profit_factor": 0.792,
+      "avg_bars": 12.99,
+      "longs": 1108,
+      "shorts": 0,
+      "avg_r_long": -0.0756,
+      "avg_r_short": 0.0,
+      "fees": 2583.49,
+      "p_value": 0.9996,
+      "mean_r_ci": [
+        -0.1181,
+        -0.0302
+      ],
+      "compounded_return_pct": -34.75,
+      "compounded_max_dd_pct": 36.81,
+      "avg_is_combos_positive": 4.5
+    },
+    "folds_profitable": 4,
+    "folds_total": 23
+  },
+  "H_default_params_live_ema": {
+    "in_sample": {
+      "trades": 389,
+      "wins": 150,
+      "win_rate": 38.6,
+      "avg_r": -0.0543,
+      "sum_r": -21.129,
+      "profit_factor": 0.823,
+      "avg_bars": 7.89,
+      "longs": 232,
+      "shorts": 157,
+      "avg_r_long": -0.0332,
+      "avg_r_short": -0.0855,
+      "fees": 861.39,
+      "p_value": 0.9441,
+      "mean_r_ci": [
+        -0.1215,
+        0.0137
+      ],
+      "return_pct": -10.22,
+      "max_dd_pct": 12.08
+    },
+    "out_of_sample": {
+      "trades": 217,
+      "wins": 81,
+      "win_rate": 37.3,
+      "avg_r": -0.082,
+      "sum_r": -17.79,
+      "profit_factor": 0.72,
+      "avg_bars": 7.59,
+      "longs": 133,
+      "shorts": 84,
+      "avg_r_long": -0.05,
+      "avg_r_short": -0.1327,
+      "fees": 508.33,
+      "p_value": 0.9808,
+      "mean_r_ci": [
+        -0.1622,
+        -0.0032
+      ],
+      "return_pct": -8.6,
+      "max_dd_pct": 12.04
+    }
+  },
+  "E_benchmarks": {
+    "buy_and_hold": {
+      "return_pct": 23.22,
+      "first": "2024-10-13 04:00",
+      "last": "2026-10-31 23:00"
+    },
+    "random_entry": {
+      "seeds": 20,
+      "avg_r_mean": -0.0869,
+      "avg_r_min": -0.1382,
+      "avg_r_max": -0.0397,
+      "trades_per_seed": 215
+    }
+  },
+  "runtime_sec": 109.3
+}

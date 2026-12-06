@@ -1,0 +1,317 @@
+{
+  "phase": "validate",
+  "generated_at": "2026-12-06T11:51:33Z",
+  "symbols": [
+    "ETHUSDT",
+    "SOLUSDT"
+  ],
+  "grid": [
+    {
+      "lookback": 20,
+      "trail": 3.0
+    },
+    {
+      "lookback": 20,
+      "trail": 5.0
+    },
+    {
+      "lookback": 55,
+      "trail": 3.0
+    },
+    {
+      "lookback": 55,
+      "trail": 5.0
+    }
+  ],
+  "configs_per_symbol": 4,
+  "dsr_trials": 24,
+  "per_symbol": {
+    "ETHUSDT": {
+      "window": [
+        "2020-01-01",
+        "2021-12-31"
+      ],
+      "bars": 4384,
+      "folds": 3,
+      "trades": 46,
+      "avg_r": 0.2607,
+      "sum_r": 11.99,
+      "return_pct": 6.0,
+      "max_dd_pct": 1.48,
+      "win_rate": 41.3,
+      "profit_factor": 1.804,
+      "fees": 35.34,
+      "funding": -273.38,
+      "control_avg_r": 0.6487,
+      "control_seeds": [
+        0.638,
+        0.333,
+        0.046,
+        -0.082,
+        1.004,
+        0.174,
+        5.14,
+        0.328,
+        0.004,
+        0.016,
+        0.107,
+        0.784,
+        -0.217,
+        -0.066,
+        0.113,
+        2.727,
+        -0.009,
+        -0.323,
+        0.085,
+        2.171
+      ],
+      "buy_and_hold": {
+        "return_pct": 406.51,
+        "first": "2020-12-31",
+        "last": "2021-12-31"
+      },
+      "fold_rows": [
+        {
+          "fold": 0,
+          "oos": [
+            "2021-02-13",
+            "2021-05-15"
+          ],
+          "trades": 21,
+          "sum_r": 7.2
+        },
+        {
+          "fold": 1,
+          "oos": [
+            "2021-05-15",
+            "2021-08-14"
+          ],
+          "trades": 6,
+          "sum_r": 3.976
+        },
+        {
+          "fold": 2,
+          "oos": [
+            "2021-08-14",
+            "2021-11-14"
+          ],
+          "trades": 19,
+          "sum_r": 0.816
+        }
+      ],
+      "data_quality": {
+        "candles": 14976,
+        "first": "2020-01-01 00:00",
+        "last": "2026-10-31 20:00",
+        "expected": 14976,
+        "missing_bars": 0,
+        "unreadable_files": 0,
+        "years": 6.84
+      }
+    },
+    "SOLUSDT": {
+      "window": [
+        "2020-09-14",
+        "2022-09-14"
+      ],
+      "bars": 4354,
+      "folds": 3,
+      "trades": 16,
+      "avg_r": 0.3098,
+      "sum_r": 4.96,
+      "return_pct": 2.48,
+      "max_dd_pct": 0.83,
+      "win_rate": 56.2,
+      "profit_factor": 2.253,
+      "fees": 9.13,
+      "funding": -17.85,
+      "control_avg_r": 0.6079,
+      "control_seeds": [
+        -0.3,
+        -0.386,
+        -0.235,
+        1.235,
+        0.244,
+        1.66,
+        0.173,
+        0.349,
+        3.546,
+        -0.221,
+        0.78,
+        2.442,
+        1.587,
+        2.031,
+        -0.477,
+        -0.183,
+        -0.351,
+        -0.498,
+        0.407,
+        0.353
+      ],
+      "buy_and_hold": {
+        "return_pct": -83.51,
+        "first": "2021-09-09",
+        "last": "2022-09-14"
+      },
+      "fold_rows": [
+        {
+          "fold": 0,
+          "oos": [
+            "2021-10-28",
+            "2022-01-27"
+          ],
+          "trades": 6,
+          "sum_r": 0.279
+        },
+        {
+          "fold": 1,
+          "oos": [
+            "2022-01-27",
+            "2022-05-03"
+          ],
+          "trades": 6,
+          "sum_r": 5.576
+        },
+        {
+          "fold": 2,
+          "oos": [
+            "2022-05-04",
+            "2022-08-03"
+          ],
+          "trades": 4,
+          "sum_r": -0.899
+        }
+      ],
+      "data_quality": {
+        "candles": 13403,
+        "first": "2020-09-14 04:00",
+        "last": "2026-10-31 20:00",
+        "expected": 13433,
+        "missing_bars": 30,
+        "unreadable_files": 0,
+        "years": 6.13
+      }
+    }
+  },
+  "pooled": {
+    "trades": 62,
+    "win_rate": 45.2,
+    "avg_r": 0.2734,
+    "sum_r": 16.95,
+    "profit_factor": 1.898,
+    "p_value": 0.0278,
+    "mean_r_ci": [
+      0.0025,
+      0.5561
+    ],
+    "dsr": 0.0,
+    "fees": 44.47,
+    "funding": -291.23,
+    "return_pct": 8.47,
+    "max_dd_pct": 1.48,
+    "avg_bars": 40.2,
+    "longs": 62,
+    "shorts": 0,
+    "avg_notional_x": 0.2,
+    "avg_r_long": 0.2734,
+    "avg_r_short": 0.0
+  },
+  "pooled_folds": [
+    {
+      "fold": "ETHUSDT#0",
+      "oos": [
+        "2021-02-13",
+        "2021-05-15"
+      ],
+      "trades": 21,
+      "sum_r": 7.2,
+      "symbol": "ETHUSDT"
+    },
+    {
+      "fold": "ETHUSDT#1",
+      "oos": [
+        "2021-05-15",
+        "2021-08-14"
+      ],
+      "trades": 6,
+      "sum_r": 3.976,
+      "symbol": "ETHUSDT"
+    },
+    {
+      "fold": "ETHUSDT#2",
+      "oos": [
+        "2021-08-14",
+        "2021-11-14"
+      ],
+      "trades": 19,
+      "sum_r": 0.816,
+      "symbol": "ETHUSDT"
+    },
+    {
+      "fold": "SOLUSDT#0",
+      "oos": [
+        "2021-10-28",
+        "2022-01-27"
+      ],
+      "trades": 6,
+      "sum_r": 0.279,
+      "symbol": "SOLUSDT"
+    },
+    {
+      "fold": "SOLUSDT#1",
+      "oos": [
+        "2022-01-27",
+        "2022-05-03"
+      ],
+      "trades": 6,
+      "sum_r": 5.576,
+      "symbol": "SOLUSDT"
+    },
+    {
+      "fold": "SOLUSDT#2",
+      "oos": [
+        "2022-05-04",
+        "2022-08-03"
+      ],
+      "trades": 4,
+      "sum_r": -0.899,
+      "symbol": "SOLUSDT"
+    }
+  ],
+  "random_control": {
+    "pooled_seeds": [
+      0.169,
+      -0.0265,
+      -0.0945,
+      0.5765,
+      0.624,
+      0.917,
+      2.6565,
+      0.3385,
+      1.775,
+      -0.1025,
+      0.4435,
+      1.613,
+      0.685,
+      0.9825,
+      -0.182,
+      1.272,
+      -0.18,
+      -0.4105,
+      0.246,
+      1.262
+    ],
+    "avg": 0.6282,
+    "min": -0.4105,
+    "max": 2.6565,
+    "p_perm": 0.6
+  },
+  "verdict": "REJECT",
+  "why": "R3: 42٪ از R از یک فولد",
+  "best_fold_share": 0.425,
+  "fold_median_r": 2.396,
+  "worst_fold_r": -0.899,
+  "reasons": [
+    "R3: 42٪ از R از یک فولد"
+  ]
+}
