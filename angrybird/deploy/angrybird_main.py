@@ -28,7 +28,7 @@ from urllib.parse import parse_qs
 
 import angrybird_gate as gate_mod
 
-VERSION = "1.0.1"
+VERSION = "1.0.2"
 HERE = Path(__file__).resolve().parent
 
 # ---------- تنظیمات ----------
