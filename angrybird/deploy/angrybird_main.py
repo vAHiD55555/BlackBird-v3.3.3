@@ -40,7 +40,10 @@ TELEGRAM_CHAT = os.environ.get("TELEGRAM_CHAT_ID", "")
 DOORBELL = os.environ.get("INGEST_SECRET", "")
 PROXY_TO = os.environ.get("PROXY_TO", "").rstrip("/")   # مثلاً http://127.0.0.1:20091
 OPEN_PATHS = ("/health", "/healthz", "/readyz", "/api/public/status", "/gate", "/login", "/logout", "/favicon.ico")
-HOP_HEADERS = {"host", "content-length", "transfer-encoding", "connection", "accept-encoding"}  # اگر خالی باشد، /ingest باز است
+HOP_HEADERS = {"host", "content-length", "transfer-encoding", "connection", "accept-encoding"}
+
+# اگر آدرس موتور داده نشده باشد، همان داشبورد پشت دروازه را پایش می‌کند
+BLACKBIRD_URL = BLACKBIRD_URL or PROXY_TO  # اگر خالی باشد، /ingest باز است
 LOG_DIR = Path(os.environ.get("DATA_DIR", str(HERE / "var")))
 CONSTITUTION_PATH = Path(os.environ.get("CONSTITUTION_PATH", str(HERE / "angrybird_constitution.json")))
 
