@@ -195,10 +195,19 @@ class LiveConfig:
     def is_live(self) -> bool:
         return self.mode == "live"
 
+    def round_trip_cost_for(self, maker_entry: bool = False) -> float:
+        """هزینهٔ واقع‌گرایانهٔ رفت‌وبرگشت (کسر قیمت).
+
+        خروج (حد ضرر/هدف/زمان) در عمل همیشه taker است؛ ورود فقط وقتی maker است
+        که واقعاً سفارش limit باشد. اسلیپیج هر دو سمت اعمال می‌شود.
+        """
+        entry = self.maker_fee if maker_entry else self.taker_fee
+        return entry + self.taker_fee + 2 * self.slip_buffer
+
     @property
     def round_trip_cost(self) -> float:
-        """هزینه رفت‌وبرگشت + بافر لغزش (به‌صورت کسر قیمت)."""
-        return 2 * self.maker_fee + self.slip_buffer
+        """هزینهٔ پیش‌فرض RuleBook: ورود market (taker) و خروج taker."""
+        return self.round_trip_cost_for(maker_entry=False)
 
     def ensure_dirs(self) -> None:
         for sub in ("spool", "logs", "journal", "bank"):
