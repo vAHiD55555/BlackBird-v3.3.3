@@ -28,7 +28,7 @@ from urllib.parse import parse_qs
 
 import angrybird_gate as gate_mod
 
-VERSION = "1.0.3"
+VERSION = "1.0.4"
 HERE = Path(__file__).resolve().parent
 
 
@@ -61,7 +61,8 @@ ALERT_COOLDOWN = int(cfg("ALERT_COOLDOWN_SECONDS", "1800"))
 TELEGRAM_TOKEN = cfg("TELEGRAM_BOT_TOKEN", "")
 TELEGRAM_CHAT = cfg("TELEGRAM_CHAT_ID", "")
 DOORBELL = cfg("INGEST_SECRET", "")
-PROXY_TO = cfg("PROXY_TO", "").rstrip("/")   # مثلاً http://127.0.0.1:20091
+PROXY_TO = cfg("PROXY_TO", "").rstrip("/")
+MANUAL_TTL = int(cfg("MANUAL_TTL_SECONDS", "900"))  # دادهٔ دستی بعد از این مدت کنار می‌رود   # مثلاً http://127.0.0.1:20091
 OPEN_PATHS = ("/health", "/healthz", "/readyz", "/api/public/status", "/gate", "/login", "/logout", "/favicon.ico")
 HOP_HEADERS = {"host", "content-length", "transfer-encoding", "connection", "accept-encoding"}
 
@@ -233,6 +234,7 @@ class Store:
         self.drift: list[str] = []
         self.last_heartbeat: dict | None = None
         self._alerted: dict[str, float] = {}
+        self.manual: dict[str, tuple] = {}   # کلید → (مقدار، زمان)؛ فقط برای داده‌ای که از بیرون می‌آید
         self.log_path = self.data_dir / "compliance.jsonl"
 
     def ingest(self, snapshot: dict) -> dict:
@@ -252,6 +254,20 @@ class Store:
                 pass
         self._alert(verdicts, drift)
         return entry
+
+    def ingest_manual(self, snapshot: dict) -> dict:
+        now = time.time()
+        with self.lock:
+            for k, v in snapshot.items():
+                self.manual[k] = (v, now)
+        return self.ingest(snapshot)
+
+    def drop_expired_manual(self) -> None:
+        now = time.time()
+        with self.lock:
+            for k, (_, ts) in list(self.manual.items()):
+                if now - ts > MANUAL_TTL:
+                    self.manual.pop(k, None)
 
     def state(self) -> dict:
         with self.lock:
@@ -341,7 +357,13 @@ def poller(store: Store) -> None:
         with store.lock:
             store.last_heartbeat = dict(hb or {"source": "poll", "engine_ok": False})
         if hb:
+            store.drop_expired_manual()
             snapshot = dict(store.snapshot or {})
+            for key in list(snapshot):
+                if key in ("source", "engine_ok", "symbol", "price", "age_seconds", "stale"):
+                    continue
+                if key not in store.manual:
+                    snapshot.pop(key, None)
             snapshot.update({
                 "engine_ok": hb.get("engine_ok"),
                 "age_seconds": hb.get("age_seconds"),
@@ -558,7 +580,7 @@ class Handler(BaseHTTPRequestHandler):
         except (ValueError, UnicodeDecodeError):
             self._json({"ok": False, "error": "invalid json"}, 400)
             return
-        entry = self.store.ingest(snapshot)
+        entry = self.store.ingest_manual(snapshot)
         self._json({"ok": True, "worst": entry["worst"], "verdicts": entry["verdicts"]})
 
 
