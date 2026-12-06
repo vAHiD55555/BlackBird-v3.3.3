@@ -108,7 +108,12 @@ def build_snapshot(cfg_obj: LiveConfig, result, feed) -> dict:
         "equity": round(float(st.equity), 2),
         "cycles": int(getattr(st, "cycles", 0) or 0),
         "cooldown_ok": True,
+        "age_seconds": 0,
+        "stale_seconds": 180,
     }
+    up = _trend_up(feed, cfg_obj.symbol, cfg_obj.interval)
+    if up is not None:
+        snap["trend_agrees"] = bool(up)
     last_ts = float(getattr(st, "last_trade_ts", 0.0) or 0.0)
     if last_ts:
         snap["cooldown_ok"] = (time.time() - last_ts) >= cfg_obj.cooldown_sec
@@ -141,7 +146,6 @@ def build_snapshot(cfg_obj: LiveConfig, result, feed) -> dict:
     order = (result or {}).get("order")
     if isinstance(order, dict):
         side = str(order.get("side", "")).lower()
-        up = _trend_up(feed, cfg_obj.symbol, cfg_obj.interval)
         if up is not None and side:
             snap["trend_agrees"] = (up and side in ("buy", "long")) or ((not up) and side in ("sell", "short"))
         stop = order.get("stop")
