@@ -26,20 +26,49 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs
 
-import gate as gate_mod
+import angrybird_gate as gate_mod
 
-VERSION = "1.0.1"
+VERSION = "1.0.3"
 HERE = Path(__file__).resolve().parent
 
+
+def _read_env_file() -> dict:
+    out = {}
+    try:
+        raw = (HERE / "angrybird.env").read_text(encoding="utf-8")
+    except OSError:
+        return out
+    for line in raw.splitlines():
+        line = line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        k, v = line.split("=", 1)
+        out[k.strip()] = v.strip().strip('"').strip("'")
+    return out
+
+
+_FILE_ENV = _read_env_file()
+
+
+def cfg(key: str, default: str = "") -> str:
+    return os.environ.get(key) or _FILE_ENV.get(key, default)
+
+
 # ---------- تنظیمات ----------
-BLACKBIRD_URL = os.environ.get("BLACKBIRD_URL", "").rstrip("/")
-POLL_SECONDS = int(os.environ.get("POLL_SECONDS", "60"))
-ALERT_COOLDOWN = int(os.environ.get("ALERT_COOLDOWN_SECONDS", "1800"))
-TELEGRAM_TOKEN = os.environ.get("TELEGRAM_BOT_TOKEN", "")
-TELEGRAM_CHAT = os.environ.get("TELEGRAM_CHAT_ID", "")
-DOORBELL = os.environ.get("INGEST_SECRET", "")  # اگر خالی باشد، /ingest باز است
+BLACKBIRD_URL = cfg("BLACKBIRD_URL", "").rstrip("/")
+POLL_SECONDS = int(cfg("POLL_SECONDS", "60"))
+ALERT_COOLDOWN = int(cfg("ALERT_COOLDOWN_SECONDS", "1800"))
+TELEGRAM_TOKEN = cfg("TELEGRAM_BOT_TOKEN", "")
+TELEGRAM_CHAT = cfg("TELEGRAM_CHAT_ID", "")
+DOORBELL = cfg("INGEST_SECRET", "")
+PROXY_TO = cfg("PROXY_TO", "").rstrip("/")   # مثلاً http://127.0.0.1:20091
+OPEN_PATHS = ("/health", "/healthz", "/readyz", "/api/public/status", "/gate", "/login", "/logout", "/favicon.ico")
+HOP_HEADERS = {"host", "content-length", "transfer-encoding", "connection", "accept-encoding"}
+
+# اگر آدرس موتور داده نشده باشد، همان داشبورد پشت دروازه را پایش می‌کند
+BLACKBIRD_URL = BLACKBIRD_URL or PROXY_TO  # اگر خالی باشد، /ingest باز است
 LOG_DIR = Path(os.environ.get("DATA_DIR", str(HERE / "var")))
-CONSTITUTION_PATH = Path(os.environ.get("CONSTITUTION_PATH", str(HERE / "constitution.json")))
+CONSTITUTION_PATH = Path(os.environ.get("CONSTITUTION_PATH", str(HERE / "angrybird_constitution.json")))
 
 SEVERITY_ORDER = {"ok": 0, "warn": 1, "violation": 2, "critical": 3}
 
@@ -265,10 +294,18 @@ class Store:
         url = f"https://api.telegram.org/bot{TELEGRAM_TOKEN}/sendMessage"
         body = json.dumps({"chat_id": TELEGRAM_CHAT, "text": text}).encode()
         req = urllib.request.Request(url, data=body, headers={"Content-Type": "application/json"})
+        ok = True
         try:
             urllib.request.urlopen(req, timeout=10).read()
         except (urllib.error.URLError, OSError):
-            pass  # خبر نرسید، ولی نگهبان نمی‌ایستد
+            ok = False  # خبر نرسید، ولی نگهبان نمی‌ایستد
+        try:
+            LOG_DIR.mkdir(parents=True, exist_ok=True)
+            with open(LOG_DIR / "telegram.log", "a", encoding="utf-8") as fh:
+                stamp = time.strftime("%Y-%m-%d %H:%M:%S")
+                fh.write(f"{stamp} {'ok' if ok else 'fail'} {text[:160]}\n")
+        except OSError:
+            pass
 
 
 # ---------- پل به موتور بلک‌برد ----------
@@ -420,6 +457,37 @@ class Handler(BaseHTTPRequestHandler):
     def _gate_cookie(self, token: str) -> str:
         return f"{gate_mod.COOKIE_NAME}={token}; HttpOnly; Path=/; SameSite=Lax; Max-Age={GATE.ttl}"
 
+    # ---------- پراکسی: دروازه جلوی داشبورد ----------
+    def _proxy(self, method: str) -> None:
+        import urllib.request
+        body = b""
+        length = int(self.headers.get("Content-Length") or 0)
+        if method == "POST" and 0 < length <= 1_000_000:
+            body = self.rfile.read(length)
+        headers = {k: v for k, v in self.headers.items() if k.lower() not in HOP_HEADERS}
+        headers["Host"] = PROXY_TO.split("//", 1)[-1]
+        req = urllib.request.Request(PROXY_TO + self.path, data=body or None, headers=headers, method=method)
+        try:
+            with urllib.request.urlopen(req, timeout=30) as resp:
+                payload = resp.read()
+                status = resp.status
+                rheaders = [(k, v) for k, v in resp.getheaders()
+                            if k.lower() in ("content-type", "location", "set-cookie", "cache-control",
+                                             "etag", "last-modified", "x-frame-options", "content-security-policy")]
+        except urllib.error.HTTPError as exc:
+            payload, status = exc.read(), exc.code
+            rheaders = [(k, v) for k, v in exc.headers.items() if k.lower() in ("content-type", "location", "set-cookie")]
+        except (urllib.error.URLError, OSError):
+            self._json({"ok": False, "error": "داشبورد بلک‌برد پاسخ نداد", "upstream": PROXY_TO}, 502)
+            return
+        self.send_response(status)
+        for k, v in rheaders:
+            self.send_header(k, v)
+        self.send_header("Content-Length", str(len(payload)))
+        self.end_headers()
+        if method != "HEAD":
+            self.wfile.write(payload)
+
     def _redirect(self, location: str, cookie: str | None = None):
         self.send_response(303)
         self.send_header("Location", location)
@@ -442,7 +510,7 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/logout":
             self._redirect("/gate", f"{gate_mod.COOKIE_NAME}=; Path=/; Max-Age=0")
             return
-        if not self._authed():
+        if not self._authed() and path not in OPEN_PATHS:
             if path in ("/", "/index.html", "/dashboard"):
                 self._login_page()
                 return
@@ -457,6 +525,9 @@ class Handler(BaseHTTPRequestHandler):
         if path in ("/", "/index.html"):
             self._send(PAGE.encode("utf-8"), 200, "text/html; charset=utf-8")
             return
+        if PROXY_TO:
+            self._proxy("GET")
+            return
         self._json({"ok": False, "error": "not found"}, 404)
 
     def do_POST(self):
@@ -465,6 +536,12 @@ class Handler(BaseHTTPRequestHandler):
             self._handle_gate()
             return
         if route != "/ingest":
+            if PROXY_TO and self._authed():
+                self._proxy("POST")
+                return
+            if PROXY_TO:
+                self._json({"ok": False, "error": "دروازه بسته است — «باز شو بافی» / open buffy"}, 401)
+                return
             self._json({"ok": False, "error": "not found"}, 404)
             return
         if not (self._authed() or (DOORBELL and self.headers.get("X-Ingest-Secret", "") == DOORBELL)):
