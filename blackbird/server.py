@@ -37,6 +37,7 @@ from .live.bank import StrategyBank
 from .live.config import LiveConfig
 from .live.strategy import Strategy
 from .market import MarketHub, SyntheticProvider
+from .live.engine_state import read_engine_state as _read_engine_state
 from .models import Account
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -148,6 +149,8 @@ BANK = StrategyBank(CFG)
 ACCESS = init_access_control()
 LOCAL_WATCH = init_local_watch(CFG)
 
+read_engine_state = _read_engine_state
+
 SECRET_RE = re.compile(r"(secret|token|password|passwd|credential|api_key|apikey|private)", re.I)
 
 
@@ -167,16 +170,25 @@ def build_snapshot(bird: BlackBird | None = None, cycle=None, data=None) -> dict
     return snap
 
 
-def _analysis() -> dict:
+def _analysis(engine=None) -> dict:
     """تحلیل صادقانه: هیچ عدد بازاری جعل نمی‌شود."""
+    if engine and engine.get("available"):
+        data_source = "engine:" + str(engine.get("feed") or "unknown")
+        summary = "دادهٔ بازار از موتور مهندسی (فید: %s) است." % (engine.get("feed") or "نامشخص")
+    elif engine and engine.get("status_file_exists"):
+        data_source = "no-data"
+        summary = "فایل وضعیت موتور موجود اما نامعتبر یا خالی است."
+    else:
+        data_source = "synthetic-paper"
+        summary = "دادهٔ بازار این نمونه شبیه‌سازی‌شده (Paper) است؛ تحلیل زنده فعال نیست."
     return {
         "healthy": True,
         "live": False,
-        "data_source": "synthetic-paper",
+        "data_source": data_source,
         "opinions": [{
             "id": "analysis_provenance",
             "source": "سیستم تحلیل",
-            "summary": "داده‌ی بازار این نمونه شبیه‌سازی‌شده (Paper) است؛ تحلیل زنده فعال نیست.",
+            "summary": summary,
             "detail": ("هیچ عدد بازاری جعل نشده است. این داشبورد با SyntheticProvider "
                        "کار می‌کند؛ مسیر اجرای زنده (Bybit/Binance) در run_live است."),
             "correctness": 0.0,
@@ -231,42 +243,142 @@ def _safe(fn, errors: list, label: str):
 
 def build_overview(user=None) -> dict:
     errors: list = []
+    engine = read_engine_state(cfg=CFG)
+    engine_file_exists = bool(engine.get("status_file_exists"))
+    botkeep_mode = os.environ.get("BOTKEEP_MODE") == "1"
+    synthetic_fallback = (not engine_file_exists) and (not botkeep_mode)
+
     with LOCK:
         bird: BlackBird = STATE["bird"]
-        data = market_snapshot()
-        cycle = STATE["last"]
-        snap = build_snapshot(bird, cycle, data)
-        account = {
-            "equity": bird.account.equity,
-            "peak": bird.account.peak_equity,
-            "start_of_day": bird.account.start_of_day_equity,
-            "halted": bird.account.halted,
-            "day_key": bird.account.day_key,
-        }
-        risk = _risk_view(bird)
-        market = {
-            "symbol": data.symbol,
-            "price": data.price,
-            "vwap": data.vwap,
-            "trend": data.trend,
-            "timestamp": data.timestamp,
-            "stale": (time.time() - data.timestamp) * 1000 > bird.risk_limits.stale_price_ms,
-            "source": "synthetic-paper",
-        }
-        recent = bird.recent_entries(40)
-        journal = {
-            "entries": len(bird.journal.entries),
-            "ok": bird.journal.verify(),
-            "counts": snap.get("counts", {}),
-            "recent": recent,
-        }
-        biases = bird.biases()
-        angry = snap.get("angrybird", {})
-        strategies = BANK.snapshot()
+        data = market_snapshot() if synthetic_fallback else None
+        cycle = STATE["last"] if synthetic_fallback else None
+        snap = build_snapshot(bird, cycle, data) if synthetic_fallback else None
+
+        if synthetic_fallback:
+            account = {
+                "equity": bird.account.equity,
+                "peak": bird.account.peak_equity,
+                "start_of_day": bird.account.start_of_day_equity,
+                "halted": bird.account.halted,
+                "day_key": bird.account.day_key,
+                "source": "synthetic-paper",
+            }
+            risk = _risk_view(bird)
+            market = {
+                "symbol": data.symbol,
+                "price": data.price,
+                "vwap": data.vwap,
+                "trend": data.trend,
+                "timestamp": data.timestamp,
+                "stale": (time.time() - data.timestamp) * 1000 > bird.risk_limits.stale_price_ms,
+                "source": "synthetic-paper",
+                "feed": "synthetic",
+            }
+            recent = bird.recent_entries(40)
+            journal = {
+                "entries": len(bird.journal.entries),
+                "ok": bird.journal.verify(),
+                "counts": snap.get("counts", {}) if snap else {},
+                "recent": recent,
+                "source": "synthetic-paper",
+            }
+            biases = bird.biases()
+            angry = snap.get("angrybird", {}) if snap else {}
+            strategies = BANK.snapshot()
+        elif engine.get("available"):
+            snap_es = engine.get("engine_status") or {}
+            es_snapshot = snap_es.get("snapshot") or {}
+            live_state = engine.get("live_state") or {}
+            broker = engine.get("broker") or {}
+
+            equity = live_state.get("equity", es_snapshot.get("equity"))
+            peak = live_state.get("peak_equity")
+            start_of_day = live_state.get("start_of_day_equity")
+            halted = live_state.get("halted", es_snapshot.get("kill_switch", False))
+            day_key = live_state.get("day")
+
+            account = {
+                "equity": equity,
+                "peak": peak,
+                "start_of_day": start_of_day,
+                "halted": bool(halted) if halted is not None else False,
+                "day_key": day_key,
+                "cash": broker.get("cash"),
+                "qty": broker.get("qty"),
+                "entry": broker.get("entry"),
+                "realized_pnl": broker.get("realized_pnl"),
+                "trades": broker.get("trades"),
+                "wins": broker.get("wins"),
+                "fees": broker.get("fees"),
+                "initial_balance": broker.get("initial_balance"),
+                "source": "engine",
+            }
+            risk = _risk_view(bird) if False else {
+                "limits": {
+                    "daily_loss_pct": CFG.daily_loss_limit,
+                    "total_loss_pct": CFG.total_loss_limit,
+                    "risk_per_trade_pct": CFG.risk_per_trade,
+                    "max_trades_day": CFG.max_trades_day,
+                    "cooldown_sec": CFG.cooldown_sec,
+                },
+                "current": {
+                    "drawdown_pct": engine.get("drawdown_pct"),
+                    "trades_today": engine.get("trades_today", live_state.get("trades_today")),
+                    "max_trades_day": engine.get("max_trades_day", CFG.max_trades_day),
+                    "cooldown_ok": engine.get("cooldown_ok"),
+                },
+                "source": "engine",
+            }
+            market = {
+                "symbol": engine.get("symbol", CFG.symbol),
+                "price": engine.get("price"),
+                "vwap": None,
+                "trend": None,
+                "timestamp": es_snapshot.get("ts"),
+                "stale": not bool(engine.get("fresh")),
+                "source": "engine",
+                "feed": engine.get("feed"),
+                "mode": engine.get("mode"),
+                "engine_status": "ok" if not engine.get("last_error") else "error",
+            }
+            journal = {
+                "entries": engine.get("journal_count", 0),
+                "ok": engine.get("journal_ok", True),
+                "counts": {},
+                "recent": engine.get("journal_recent", []),
+                "source": "engine",
+            }
+            biases = bird.biases()
+            angry = {}
+            strategies = BANK.snapshot()
+            cycle = {
+                "step": "engine",
+                "executed": engine.get("executed"),
+                "reason": engine.get("last_error") or "ok",
+                "seconds": engine.get("cycle_seconds"),
+                "at": engine.get("last_cycle_at"),
+                "source": "engine",
+            }
+        else:
+            # Engine state file exists but is missing/empty/invalid, or BotKeep
+            # has no engine file: never fall back to invented numbers.
+            account = {
+                "equity": None, "peak": None, "start_of_day": None,
+                "halted": None, "day_key": None, "source": "no-data",
+            }
+            risk = {"limits": {}, "current": {}, "source": "no-data"}
+            market = {
+                "symbol": CFG.symbol, "price": None, "vwap": None, "trend": None,
+                "timestamp": None, "stale": True, "source": "no-data", "feed": None,
+            }
+            journal = {"entries": 0, "ok": None, "counts": {}, "recent": [], "source": "no-data"}
+            biases = []
+            angry = {}
+            strategies = BANK.snapshot()
+            cycle = None
 
     is_admin = bool(user and user.has_role(Role.ADMIN))
-    # زمان تولید دادهٔ نمایش‌داده‌شده (نه زمان این درخواست)
-    now = float(STATE.get("data_at") or time.time())
+    now = float(STATE.get("data_at") or time.time()) if synthetic_fallback else time.time()
 
     sections = {
         "security": _safe(lambda: {
@@ -297,17 +409,27 @@ def build_overview(user=None) -> dict:
         }, errors, "cores"),
         "config_guard": _safe(lambda: CONFIG_GUARD.snapshot(), errors, "config_guard"),
         "telegram": _safe(lambda: TELEGRAM_BOT.snapshot(), errors, "telegram"),
-        "analysis": _safe(lambda: _analysis(), errors, "analysis"),
+        "analysis": _safe(lambda: _analysis(engine), errors, "analysis"),
         "access": _safe(lambda: ACCESS.snapshot(), errors, "access") if is_admin else None,
     }
+
+    market_source = market.get("source", "no-data")
+    provenance_market = market_source
+    if market_source == "engine" and market.get("feed"):
+        provenance_market = "engine:" + str(market.get("feed"))
 
     return {
         "generated_at": now,
         "provenance": {
             "mode": CFG.mode,
-            "market": "synthetic-paper",
+            "market": provenance_market,
             "engine": "deterministic-rules",
-            "note": "داده‌ی بازار شبیه‌سازی‌شده است؛ این داشبورد ادعای معامله‌ی زنده ندارد.",
+            "note": (
+                "دادهٔ بازار از موتور مهندسی است." if market_source == "engine"
+                else ("دادهٔ بازار شبیه‌سازی‌شده است؛ این داشبورد ادعای معاملهٔ زنده ندارد."
+                      if market_source == "synthetic-paper"
+                      else "دادهٔ موتور هنوز موجود نیست.")
+            ),
         },
         "user": ({
             "email": user.email, "name": user.name, "picture": user.picture,
@@ -318,11 +440,24 @@ def build_overview(user=None) -> dict:
         "risk": risk,
         "market": market,
         "journal": journal,
-        "cycle": snap.get("cycle"),
+        "cycle": cycle,
         "biases": biases,
         "angrybird": angry,
         "strategies": strategies,
         "sections": sections,
+        "engine": {
+            "available": bool(engine.get("available")),
+            "status_file_exists": engine.get("status_file_exists"),
+            "fresh": engine.get("fresh"),
+            "age_seconds": engine.get("age_seconds"),
+            "last_cycle_at": engine.get("last_cycle_at"),
+            "last_error": engine.get("last_error"),
+            "executed": engine.get("executed"),
+            "cycle_seconds": engine.get("cycle_seconds"),
+            "mode": engine.get("mode"),
+            "feed": engine.get("feed"),
+            "errors": engine.get("errors", []),
+        },
         "vars": _safe(lambda: [
             {
                 "key": f"BLACKBIRD_{f.name.upper()}",
@@ -335,6 +470,7 @@ def build_overview(user=None) -> dict:
         ], errors, "vars"),
         "errors": errors,
     }
+
 
 
 def render_page(path: Path) -> bytes:
@@ -622,12 +758,18 @@ class Handler(BaseHTTPRequestHandler):
             self._json(_analysis())
             return
         if path == "/api/config/public":
+            _es = read_engine_state(cfg=CFG)
             self._json({
-                "mode": CFG.mode, "symbol": CFG.symbol,
-                "feed": CFG.feed, "broker": CFG.broker,
+                "mode": _es.get("mode", CFG.mode) if _es.get("available") else CFG.mode,
+                "symbol": _es.get("symbol", CFG.symbol) if _es.get("available") else CFG.symbol,
+                "feed": _es.get("feed", CFG.feed) if _es.get("available") else CFG.feed,
+                "broker": CFG.broker,
                 "port": int(os.environ.get("PORT", "20089")),
                 "host": os.environ.get("HOST", "0.0.0.0"),
-                "marker": "synthetic-paper",
+                "marker": ("engine:" + str(_es.get("feed"))) if _es.get("available")
+                          else ("synthetic-paper" if os.environ.get("BOTKEEP_MODE") != "1"
+                                else "no-data"),
+                "engine_available": bool(_es.get("available")),
             })
             return
         if path == "/api/vars/list":
