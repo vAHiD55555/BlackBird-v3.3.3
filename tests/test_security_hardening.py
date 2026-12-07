@@ -192,6 +192,30 @@ class TestMembership(unittest.TestCase):
         self.assertTrue(self.access.get_session(session.token))
 
 
+class TestOwnerEnvParsing(unittest.TestCase):
+    """مالک با پسوند نقش یا بدون نقش باید درست شناخته شود (باگ حلقهٔ ورود)."""
+
+    def _access(self, **env):
+        base = {"GOOGLE_CLIENT_ID": "test-client", "GOOGLE_ALLOWED_DOMAINS": "",
+                "GOOGLE_AUTHORIZED_EMAILS": "", "BLACKBIRD_OWNER_EMAIL": ""}
+        base.update(env)
+        with mock.patch.dict(os.environ, base, clear=False):
+            return AccessControl()
+
+    def test_owner_with_role_suffix_is_admin(self):
+        access = self._access(BLACKBIRD_OWNER_EMAIL="Owner@Example.com:admin")
+        self.assertEqual(access.role_for("owner@example.com"), Role.ADMIN)
+        self.assertNotIn("owner@example.com:admin", access.email_roles)
+
+    def test_owner_plain_email_is_admin(self):
+        access = self._access(BLACKBIRD_OWNER_EMAIL="owner@example.com")
+        self.assertEqual(access.role_for("OWNER@example.com"), Role.ADMIN)
+
+    def test_authorized_email_without_role_gets_user(self):
+        access = self._access(GOOGLE_AUTHORIZED_EMAILS="someone@example.org")
+        self.assertEqual(access.role_for("someone@example.org"), Role.USER)
+
+
 class TestDefaultDeny(unittest.TestCase):
     def setUp(self):
         self.patcher = mock.patch.dict(os.environ, {

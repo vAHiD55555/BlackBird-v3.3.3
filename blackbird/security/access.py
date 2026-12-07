@@ -164,9 +164,19 @@ class AccessControl:
             for d in os.environ.get("GOOGLE_ALLOWED_DOMAINS", "").split(",")
             if d.strip()
         }
-        owner = os.environ.get("BLACKBIRD_OWNER_EMAIL", "").strip().lower()
-        if owner:
-            self.email_roles.setdefault(owner, Role.ADMIN)
+        # مالک می‌تواند به شکل owner@x.com یا owner@x.com:admin و حتی فهرست
+        # جداشده با ویرگول نوشته شود؛ پیش‌تر «:admin» بخشی از ایمیل حساب می‌شد
+        # و مالک واقعی هرگز عضو شناخته نمی‌شد (حلقهٔ ورود).
+        for owner_entry in os.environ.get("BLACKBIRD_OWNER_EMAIL", "").split(","):
+            owner_entry = owner_entry.strip()
+            if not owner_entry:
+                continue
+            owner_email, _, owner_role = owner_entry.partition(":")
+            owner_email = owner_email.strip().lower()
+            owner_role = owner_role.strip().lower() or Role.ADMIN
+            if "@" not in owner_email or owner_role not in Role.all():
+                continue
+            self.email_roles[owner_email] = owner_role
         self.stats = {"requests": 0, "blocked": 0, "authed": 0, "cf_verified": 0,
                       "nonmember": 0, "denied_role": 0}
 
@@ -178,9 +188,12 @@ class AccessControl:
         out: dict[str, str] = {}
         for entry in raw.split(","):
             entry = entry.strip()
-            if not entry or ":" not in entry:
+            if not entry:
                 continue
-            email, role = entry.split(":", 1)
+            if ":" in entry:
+                email, role = entry.split(":", 1)
+            else:
+                email, role = entry, Role.USER
             email, role = email.strip().lower(), role.strip().lower()
             if "@" not in email or role not in Role.all():
                 continue
