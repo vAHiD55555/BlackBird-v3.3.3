@@ -1,5 +1,3 @@
-<a href="https://github.com/you"><img loading="lazy" decoding="async" width="149" height="149" src="/wp-content/uploads/2008/12/forkme_left_red_aa0000.png" class="attachment-full size-full" alt="Fork me on GitHub"></a>
-
 [![BlackBird CI and BotKeep build](https://github.com/vAHiD55555/BlackBird-v3.3.3/actions/workflows/blackbird-ci.yml/badge.svg)](https://github.com/vAHiD55555/BlackBird-v3.3.3/actions/workflows/blackbird-ci.yml)
 [![Deploy Jekyll with GitHub Pages dependencies preinstalled](https://github.com/vAHiD55555/BlackBird-v3.3.3/actions/workflows/jekyll-gh-pages.yml/badge.svg)](https://github.com/vAHiD55555/BlackBird-v3.3.3/actions/workflows/jekyll-gh-pages.yml)
 [![Deploy to GitHub Pages](https://github.com/vAHiD55555/BlackBird-v3.3.3/actions/workflows/pages.yml/badge.svg)](https://github.com/vAHiD55555/BlackBird-v3.3.3/actions/workflows/pages.yml)
