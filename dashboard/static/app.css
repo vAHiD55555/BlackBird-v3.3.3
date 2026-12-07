@@ -890,3 +890,13 @@ details.acc .acc-body { padding: 0 20px 22px; display: grid; gap: 14px; font-siz
   .main { padding: 0; }
   .card, .hero { box-shadow: none; border: 1px solid #ddd; }
 }
+
+/* buffy-fix: shell was click-through, galaxy canvas sat between UI and taps */
+.demo-body{overflow:auto}
+.demo-shell{pointer-events:auto}
+#galaxy{pointer-events:none;touch-action:auto}
+
+/* buffy-fix2: galaxy kept to the space above the login */
+#galaxy{inset:0 0 auto 0;height:56vh}
+.demo-center{margin-top:4vh}
+.demo-vignette{background:radial-gradient(120% 90% at 50% 30%, rgba(5,7,12,0) 42%, rgba(5,7,12,0.72) 100%)}

@@ -182,7 +182,7 @@ class CoreAlpha:
             return None
 
         # JEV latency budget: اگر تأخیر بیش از بودجه → لغو
-        latency_budget = getattr(self.cfg, "jev_max_latency_ms", 400)
+        latency_budget = 2000  # paper: بودجهٔ ۲ ثانیه‌ای برای تأخیر حلقهٔ محلی
         decision_ts = decision.get("ts", 0)
         if decision_ts and (time.time() - decision_ts) > latency_budget / 1000.0:
             self.journal.append("entry_aborted", {

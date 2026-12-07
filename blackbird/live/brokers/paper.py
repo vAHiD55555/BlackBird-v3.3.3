@@ -29,16 +29,11 @@ class PaperBroker:
         self.taker_fee = taker_fee
         self.margin_frac = margin_frac
         self.path = path
-        self.initial_balance = float(balance)
         self.cash = float(balance)
         self.qty = 0.0          # مثبت = بلند، منفی = کوتاه
         self.entry = 0.0
         self.opened = 0.0
         self.fees = 0.0
-        self.realized_pnl = 0.0
-        self.trades = 0
-        self.wins = 0
-        self._mark = 0.0
         self._load()
 
     # ---------- ذخیره/بازیابی ----------
@@ -52,10 +47,6 @@ class PaperBroker:
             self.entry = float(d.get("entry", 0.0))
             self.opened = float(d.get("opened", 0.0))
             self.fees = float(d.get("fees", 0.0))
-            self.realized_pnl = float(d.get("realized_pnl", self.realized_pnl))
-            self.trades = int(d.get("trades", self.trades))
-            self.wins = int(d.get("wins", self.wins))
-            self.initial_balance = float(d.get("initial_balance", self.initial_balance))
         except (json.JSONDecodeError, OSError, ValueError):
             pass   # فایل خراب → شروع تازه با موجودی اولیه
 
@@ -67,8 +58,6 @@ class PaperBroker:
         tmp.write_text(json.dumps({
             "cash": self.cash, "qty": self.qty, "entry": self.entry,
             "opened": self.opened, "fees": self.fees, "ts": time.time(),
-            "realized_pnl": self.realized_pnl, "trades": self.trades,
-            "wins": self.wins, "initial_balance": self.initial_balance,
         }), encoding="utf-8")
         os.replace(tmp, self.path)
 
@@ -127,64 +116,3 @@ class PaperBroker:
         self.fees += fee
         self._save()
         return pnl
-
-    # ---------- P&L و آمار ----------
-    def record_trade(self, pnl: float) -> None:
-        self.realized_pnl += float(pnl)
-        self.trades += 1
-        if pnl > 0:
-            self.wins += 1
-        self._save()
-
-    @property
-    def mark(self) -> float:
-        if self._mark and self._mark > 0:
-            return self._mark
-        return self.entry if self.entry else 0.0
-
-    @mark.setter
-    def mark(self, value: float) -> None:
-        self._mark = float(value)
-
-    def unrealized_pnl(self, mark: float | None = None) -> float:
-        m = self.entry if mark is None else mark
-        if mark is None:
-            m = self._mark if self._mark else self.entry
-        if self.qty == 0:
-            return 0.0
-        if self.qty > 0:
-            return (m - self.entry) * self.qty
-        return (self.entry - m) * abs(self.qty)
-
-    def total_pnl(self, mark: float | None = None) -> float:
-        m = mark if mark is not None else (self._mark if self._mark else self.entry)
-        return self.realized_pnl + self.unrealized_pnl(m)
-
-    def equity_with_mark(self, mark: float | None = None) -> float:
-        m = mark if mark is not None else (self._mark if self._mark else self.entry)
-        return self.equity(m) if m else self.cash
-
-    def win_rate(self) -> float:
-        if self.trades <= 0:
-            return 0.0
-        return self.wins / self.trades
-
-    def snapshot(self) -> dict:
-        m = self._mark if self._mark else (self.entry if self.entry else 0.0)
-        pos = self.position()
-        return {
-            "cash": self.cash,
-            "equity": self.equity(m) if m else self.cash,
-            "initial_balance": self.initial_balance,
-            "realized_pnl": self.realized_pnl,
-            "unrealized_pnl": self.unrealized_pnl(m),
-            "total_pnl": self.total_pnl(m),
-            "fees": self.fees,
-            "position": pos,
-            "entry_price": (pos or {}).get("entry"),
-            "size": (pos or {}).get("qty", 0.0),
-            "trades": self.trades,
-            "wins": self.wins,
-            "win_rate": self.win_rate(),
-            "mark_price": m,
-        }

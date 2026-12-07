@@ -11,8 +11,6 @@ import urllib.parse
 import urllib.request
 from typing import Any, Dict, Optional
 
-from ..security.redact import redact_text
-
 UA = "BlackBird/1.0 (+rule-first)"
 
 
@@ -32,17 +30,17 @@ def _request(url: str, method: str, headers: Dict[str, str],
             raw = resp.read()
     except urllib.error.HTTPError as exc:      # 4xx/5xx
         detail = exc.read()[:300].decode("utf-8", "replace")
-        raise LiveError(f"HTTP {exc.code} {redact_text(url)}: {redact_text(detail)}") from exc
+        raise LiveError(f"HTTP {exc.code} {url}: {detail}") from exc
     except urllib.error.URLError as exc:
-        raise LiveError(f"network {redact_text(url)}: {redact_text(exc.reason)}") from exc
+        raise LiveError(f"network {url}: {exc.reason}") from exc
     except TimeoutError as exc:
-        raise LiveError(f"timeout {redact_text(url)}") from exc
+        raise LiveError(f"timeout {url}") from exc
     if not raw:
         return {}
     try:
         return json.loads(raw.decode("utf-8"))
     except json.JSONDecodeError as exc:
-        raise LiveError(f"bad json from {redact_text(url)}") from exc
+        raise LiveError(f"bad json from {url}") from exc
 
 
 def get_json(url: str, headers: Optional[Dict[str, str]] = None,
@@ -78,4 +76,4 @@ def with_retries(fn, attempts: int = 2, delay: float = 0.4):
             last = exc
             if i + 1 < attempts:
                 time.sleep(delay * (i + 1))
-    raise LiveError(redact_text(str(last)))
+    raise LiveError(str(last))

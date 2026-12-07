@@ -1,48 +1,95 @@
-"""اجرای داشبورد BlackBird روی سرور (برابر با متغیرهای محیطی ابر).
+"""server launcher: buffy gate in front, blackbird dashboard behind, engine + cloudflared tunnel."""
+import os, subprocess, sys, time, urllib.request
 
-  python run_dashboard.py          # پورت 20089، هاست 0.0.0.0
-  PORT=5000 python run_dashboard.py # پورت سفارشی
-  BLACKBIRD_QUIET=0 python run_dashboard.py  # لاگ‌های درخواست‌ها
-
-اگر فایل .env کنار همین فایل باشد، قبل از بارگذاری سرور خوانده می‌شود؛
-متغیرهای محیطی موجود همیشه بر .env اولویت دارند. مقادیر واقعی را در .env
-نگه دارید (در .gitignore هست) و هرگز در مخزن یا چت نگذارید.
-"""
-
-from __future__ import annotations
-
-import os
-from pathlib import Path
+ROOT = os.path.dirname(os.path.abspath(__file__))
+PUBLIC_PORT = os.environ.get("PORT", "20089")
+INTERNAL_PORT = "20091"
+INTERNAL_URL = "http://127.0.0.1:" + INTERNAL_PORT
+TOKEN_FILE = os.path.join(ROOT, ".cloudflared_token")
 
 
-def load_dotenv(path: Path) -> None:
-    """بارگذاری ساده و بدون وابستگی فایل .env (فقط کلید=مقدار)."""
-    if not path.is_file():
-        return
+def spawn(script, env_extra):
+    path = os.path.join(ROOT, script)
+    if not os.path.exists(path):
+        print("[boot] missing " + script, flush=True)
+        return None
+    env = dict(os.environ)
+    env.pop("PORT", None)
+    env.update(env_extra)
+    print("[boot] starting " + script + " -> " + str(env_extra), flush=True)
+    return subprocess.Popen([sys.executable, path], cwd=ROOT, env=env)
+
+
+def start_gate():
+    return spawn("angrybird_main.py", {"ANGRYBIRD_PORT": PUBLIC_PORT, "PROXY_TO": INTERNAL_URL})
+
+
+def start_engine():
+    return spawn("bb_engine.py", {"INGEST_URL": "http://127.0.0.1:" + PUBLIC_PORT + "/ingest", "PROXY_TO": INTERNAL_URL})
+
+
+def tunnel_token():
+    tok = (os.environ.get("CLOUDFLARED_TOKEN") or "").strip()
+    if tok:
+        return tok
     try:
-        lines = path.read_text(encoding="utf-8").splitlines()
+        with open(TOKEN_FILE, "r", encoding="utf-8") as fh:
+            return fh.read().strip()
     except OSError:
-        return
-    for raw in lines:
-        line = raw.strip()
-        if not line or line.startswith("#") or "=" not in line:
-            continue
-        if line.startswith("export "):
-            line = line[len("export "):].strip()
-        key, value = line.split("=", 1)
-        key = key.strip()
-        value = value.strip()
-        if " #" in value:
-            value = value.split(" #", 1)[0].strip()
-        if len(value) >= 2 and value[0] == value[-1] and value[0] in ("'", '"'):
-            value = value[1:-1]
-        if key and key not in os.environ:
-            os.environ[key] = value
+        return ""
 
 
-load_dotenv(Path(__file__).resolve().with_name(".env"))
+def ensure_cloudflared():
+    path = os.path.join(ROOT, "cloudflared")
+    if os.path.exists(path):
+        return path
+    url = "https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64"
+    part = path + ".part"
+    print("[boot] downloading cloudflared", flush=True)
+    urllib.request.urlretrieve(url, part)
+    os.replace(part, path)
+    os.chmod(path, 0o755)
+    print("[boot] cloudflared ready", flush=True)
+    return path
 
-from blackbird.server import serve  # noqa: E402  (پس از بارگذاری .env)
 
-if __name__ == "__main__":
-    serve()
+def start_tunnel():
+    tok = tunnel_token()
+    if not tok:
+        print("[boot] no cloudflared token; tunnel off", flush=True)
+        return None
+    try:
+        exe = ensure_cloudflared()
+    except Exception as exc:
+        print("[boot] cloudflared download failed: " + str(exc), flush=True)
+        return None
+    print("[boot] starting cloudflared tunnel", flush=True)
+    return subprocess.Popen([exe, "tunnel", "--no-autoupdate", "run", "--token", tok], cwd=ROOT)
+
+
+dashboard = spawn("run_dashboard_orig.py", {"PORT": INTERNAL_PORT})
+gate = start_gate()
+engine = start_engine()
+tunnel = start_tunnel()
+
+if not dashboard and not gate:
+    sys.exit(1)
+
+while True:
+    if dashboard is not None:
+        code = dashboard.poll()
+        if code is not None:
+            print("[boot] dashboard exited " + str(code), flush=True)
+            break
+    if gate is not None and gate.poll() is not None:
+        print("[boot] gate exited; restarting it", flush=True)
+        gate = start_gate()
+    if engine is not None and engine.poll() is not None:
+        print("[boot] engine exited; restarting it", flush=True)
+        engine = start_engine()
+    if tunnel is not None and tunnel.poll() is not None:
+        print("[boot] tunnel exited; restarting it", flush=True)
+        time.sleep(5)
+        tunnel = start_tunnel()
+    time.sleep(3)
+sys.exit(1)

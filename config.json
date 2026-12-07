@@ -29,5 +29,6 @@
   "plugins_enabled": true,
   "plugin_risk_multiplier_min": 0.5,
   "api_key": "",
-  "api_secret": ""
+  "api_secret": "",
+  "jev_max_latency_ms": 2000
 }

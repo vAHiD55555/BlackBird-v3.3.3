@@ -80,6 +80,7 @@ class LiveConfig:
     # زمان‌بندی
     poll: float = 2.0
     verdict_timeout: float = 8.0
+    jev_max_latency_ms: int = 400        # بودجهٔ تأخیر JEV؛ بیشتر از آن ورود لغو می‌شود
     cycles: int = 0                     # ۰ = بی‌نهایت
 
     # پژوهش و بانک استراتژی
@@ -135,6 +136,7 @@ class LiveConfig:
             klines=int(env_or_json("KLINES", 120)),
             poll=float(env_or_json("POLL", 2.0)),
             verdict_timeout=float(env_or_json("VERDICT_TIMEOUT", 8.0)),
+            jev_max_latency_ms=int(env_or_json("JEV_MAX_LATENCY_MS", 400)),
             cycles=int(env_or_json("CYCLES", 0)),
             research_interval=float(env_or_json("RESEARCH_INTERVAL", 86400.0)),
             research_candidates=int(env_or_json("RESEARCH_CANDIDATES", 24)),
