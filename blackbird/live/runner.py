@@ -33,6 +33,27 @@ def _env_int(name: str, default: int) -> int:
     return default
 
 
+def _feed_fields(feed: Any) -> dict:
+    """وضعیت صادقانهٔ فید برای state/داشبورد (اگر فید آن را افشا کند)."""
+    snapshot = getattr(feed, "status_snapshot", None)
+    if not callable(snapshot):
+        return {}
+    try:
+        status = snapshot()
+    except Exception:
+        return {}
+    if not isinstance(status, dict):
+        return {}
+    return {
+        "feed_status": status,
+        "feed_source": status.get("source"),
+        "feed_live": status.get("live"),
+        "feed_stale": status.get("stale"),
+        "feed_last_error": status.get("last_error"),
+        "feed_last_tick_at": status.get("last_tick_at"),
+    }
+
+
 def run_one_tick(cfg: LiveConfig, bird: Any, feed: Any, broker: Any,
                  state: dict, lock: Any) -> dict:
     result: dict = {"ok": False, "error": None}
@@ -51,6 +72,7 @@ def run_one_tick(cfg: LiveConfig, bird: Any, feed: Any, broker: Any,
         err = f"feed error: {type(exc).__name__}: {redact_text(exc)}"
         with lock:
             state["runner_last_error"] = err
+            state.update(_feed_fields(feed))
         result["error"] = err
         return result
 
@@ -62,6 +84,7 @@ def run_one_tick(cfg: LiveConfig, bird: Any, feed: Any, broker: Any,
         state["feed_symbol"] = cfg.symbol
         state["feed_price"] = feed_price
         state["feed_updated_at"] = feed_ts
+        state.update(_feed_fields(feed))
         state["runner_last_error"] = None
     result["feed_source"] = feed_source
     result["feed_price"] = feed_price
@@ -163,7 +186,9 @@ def start_paper_runner(cfg=None, state=None, bird=None, feed=None, broker=None, 
                 bird = None
         if feed is None:
             try:
-                feed = AutoFeed(cfg.feed)
+                feed = AutoFeed(cfg.feed, cfg.interval)
+                if hasattr(feed, "log_startup"):
+                    feed.log_startup()
             except Exception:
                 feed = None
         if broker is None:

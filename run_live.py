@@ -20,7 +20,8 @@ def main() -> None:
     ap.add_argument("--symbol", default=None)
     ap.add_argument("--balance", type=float, default=None)
     ap.add_argument("--broker", default=None, help="auto | paper | bybit | binance")
-    ap.add_argument("--feed", default=None, help="auto | bybit | binance | synthetic")
+    ap.add_argument("--feed", default=None,
+                    help="auto | bybit | okx | bitget | mexc | binance | synthetic")
     ap.add_argument("--interval", default=None)
     ap.add_argument("--once", action="store_true")
     ap.add_argument("--simulate", type=int, default=0,
@@ -43,6 +44,8 @@ def main() -> None:
     cfg.ensure_dirs()
 
     print("BlackBird config:", json.dumps(cfg.redacted(), ensure_ascii=False))
+    from blackbird.live.feeds import AutoFeed
+    AutoFeed(cfg.feed, cfg.interval).log_startup()
 
     if args.once:
         print(json.dumps(run_once(cfg), ensure_ascii=False, indent=2))

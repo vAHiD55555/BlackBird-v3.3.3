@@ -303,14 +303,27 @@
 
     // market
     var market = data.market || {};
-    renderKV($("marketBody"), [
+    var feedName = market.feed ? String(market.feed) : "—";
+    var marketRows = [
       ["نماد", market.symbol || "—"],
       ["قیمت", fa(market.price) + " USDT"],
       ["VWAP", fa(market.vwap) + " USDT"],
       ["روند", market.trend === "up" ? "صعودی" : market.trend === "down" ? "نزولی" : "رِنج"],
-      ["منبع", market.source === "synthetic-paper" ? "شبیه‌سازی (Paper)" : String(market.source || "—")]
-    ]);
-    setText("marketSub", "داده‌ی شبیه‌سازی‌شده — ادعای بازار زنده نیست");
+      ["منبع", market.source === "synthetic-paper" ? "شبیه‌سازی (Paper)" : String(market.source || "—")],
+      ["فید", feedName + (market.feed_live ? " — زنده" : (market.feed ? " — غیرزنده" : ""))],
+      ["آخرین تیک فید", time(market.feed_last_tick_at)]
+    ];
+    if (market.feed_last_error) {
+      marketRows.push(["آخرین خطای فید", String(market.feed_last_error)]);
+    }
+    renderKV($("marketBody"), marketRows);
+    if (market.source === "engine") {
+      setText("marketSub", market.feed_stale
+        ? "فید " + feedName + " کهنه است — داده بازار زنده نیست"
+        : "داده بازار از فید " + feedName + " (موتور)");
+    } else {
+      setText("marketSub", "داده‌ی شبیه‌سازی‌شده — ادعای بازار زنده نیست");
+    }
     var stale = $("marketStale");
     if (stale) {
       stale.className = "pill " + (market.stale ? "pill-warn" : "pill-ok");

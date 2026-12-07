@@ -92,6 +92,22 @@ def _trend_up(feed, symbol: str, interval: str):
     return closes[-1] >= ema(closes[-30:], 20)
 
 
+def _feed_status(feed) -> dict:
+    """وضعیت فید را بدون حدس‌زدن برمی‌گرداند."""
+    snapshot = getattr(feed, "status_snapshot", None)
+    if callable(snapshot):
+        try:
+            status = snapshot()
+            if isinstance(status, dict):
+                return status
+        except Exception:
+            pass
+    active = getattr(feed, "active", None)
+    if active:
+        return {"source": str(active), "live": str(active) != "synthetic"}
+    return {}
+
+
 def build_snapshot(cfg_obj: LiveConfig, result, feed) -> dict:
     store = Store(cfg_obj)
     st = store.state
@@ -122,6 +138,14 @@ def build_snapshot(cfg_obj: LiveConfig, result, feed) -> dict:
     active = getattr(feed, "active", None)
     if active:
         snap["feed"] = str(active)
+    feed_status = _feed_status(feed)
+    if feed_status:
+        snap["feed"] = str(feed_status.get("source") or active or "unknown")
+        snap["feed_live"] = bool(feed_status.get("live"))
+        snap["feed_last_tick_at"] = feed_status.get("last_tick_at")
+        snap["feed_last_error"] = feed_status.get("last_error")
+        snap["feed_stale"] = bool(feed_status.get("stale", False))
+        snap["feed_sources"] = feed_status.get("sources")
     try:
         snap["price"] = round(float(feed.ticker(cfg_obj.symbol)), 2)
     except Exception:
@@ -227,9 +251,10 @@ def main() -> None:
     cfg_obj = LiveConfig.from_env()
     cfg_obj.mode = "paper"
     cfg_obj.ensure_dirs()
-    feed = AutoFeed(cfg_obj.feed)
+    feed = AutoFeed(cfg_obj.feed, cfg_obj.interval)
     _log(f"BlackBird engine start: {cfg_obj.mode} {cfg_obj.symbol} {cfg_obj.interval}m "
          f"cycle={CYCLE_SECONDS}s ingest={INGEST_URL}")
+    _log(feed.describe())
     once = "--once" in sys.argv
     while True:
         try:

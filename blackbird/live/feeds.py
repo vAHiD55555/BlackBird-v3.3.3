@@ -1,13 +1,30 @@
-"""فید قیمت — زنجیرهٔ تأمین با سقوط ایمن به سنتتیک (حیات حتی با قطع شبکه)."""
+"""فید قیمت — منابع عمومی واقعی با حالت صریح و بدون سقوط پنهان به سنتتیک.
+
+حالت‌ها (``BLACKBIRD_FEED``):
+
+* ``auto`` / ``live`` — زنجیرهٔ واقعی: bybit → okx → bitget → mexc (هیچ سنتتیکی)
+* ``bybit`` / ``okx`` / ``bitget`` / ``mexc`` / ``binance`` — فقط همان منبع
+* ``synthetic`` — فقط وقتی صریحاً خواسته شود
+
+اگر منبعِ صریح شکست بخورد خطا بالا می‌رود؛ هرگز دادهٔ ساختگی جای دادهٔ بازار را
+نمی‌گیرد. وضعیت فید (منبع، زمان آخرین تیک، آخرین خطا و کهنگی) در
+``AutoFeed.status_snapshot()`` افشا می‌شود تا موتور/داشبورد آن را صادقانه نشان دهند.
+"""
 
 from __future__ import annotations
 
+import os
 import time
 from dataclasses import dataclass
 from typing import List, Optional, Protocol
 
 from ..models import MarketData
 from .http import LiveError, get_json, with_retries
+
+# ترتیب زنجیرهٔ خودکار؛ همهٔ آن‌ها عمومی و بدون کلید هستند.
+DEFAULT_CHAIN = ("bybit", "okx", "bitget", "mexc")
+LIVE_SOURCES = frozenset(DEFAULT_CHAIN) | {"binance"}
+VALID_MODES = frozenset({"auto", "live", "synthetic"}) | LIVE_SOURCES
 
 
 @dataclass
@@ -27,58 +44,274 @@ class Feed(Protocol):
     def candles(self, symbol: str, interval: str, limit: int) -> List[Candle]: ...
 
 
-class BybitFeed:
+# ---------- ابزارهای مشترک ----------
+_QUOTES = ("USDT", "USDC", "USD", "BTC", "ETH", "EUR")
+
+
+def urllib_quote(symbol: str) -> str:
+    import urllib.parse
+    return urllib.parse.quote(symbol, safe="")
+
+
+def split_symbol(symbol: str) -> tuple[str, str]:
+    s = str(symbol or "").upper().replace("/", "").replace("-", "")
+    for quote in _QUOTES:
+        if s.endswith(quote) and len(s) > len(quote):
+            return s[: -len(quote)], quote
+    return s, "USDT"
+
+
+def okx_symbol(symbol: str) -> str:
+    base, quote = split_symbol(symbol)
+    return f"{base}-{quote}"
+
+
+def interval_seconds(interval: str) -> int:
+    raw = str(interval or "5").strip().lower()
+    try:
+        if raw.endswith("m"):
+            return max(1, int(float(raw[:-1]) * 60))
+        if raw.endswith("h"):
+            return max(1, int(float(raw[:-1]) * 3600))
+        if raw.endswith("d"):
+            return max(1, int(float(raw[:-1]) * 86400))
+        return max(1, int(float(raw) * 60))
+    except ValueError:
+        return 300
+
+
+def _interval_label(interval: str, style: str) -> str:
+    secs = interval_seconds(interval)
+    if style == "minutes":
+        return str(max(1, secs // 60))
+    if style == "min":
+        return f"{max(1, secs // 60)}min"
+    if style == "m":
+        return f"{max(1, secs // 60)}m"
+    if style == "h":
+        return f"{max(1, secs // 3600)}h"
+    return str(max(1, secs // 60))
+
+
+def _ts_seconds(value) -> float:
+    ts = float(value)
+    return ts / 1000.0 if ts > 1e11 else ts
+
+
+def _candle(ts, o, h, l, c, v) -> Candle:
+    return Candle(ts=_ts_seconds(ts), open=float(o), high=float(h),
+                  low=float(l), close=float(c), volume=float(v))
+
+
+def _sorted_candles(rows: List[Candle], limit: int) -> List[Candle]:
+    rows = sorted(rows, key=lambda r: r.ts)
+    if limit > 0:
+        rows = rows[-limit:]
+    return rows
+
+
+def _reject_stale(name: str, rows: List[Candle], interval: str,
+                  now: float, max_age_sec: Optional[float]) -> None:
+    """کندل‌های کهنه (منبعِ گیرکرده) را رد می‌کند."""
+    if not rows:
+        raise LiveError(f"{name}: empty candles")
+    limit = max_age_sec if max_age_sec is not None else interval_seconds(interval) * 3
+    age = now - rows[-1].ts
+    if age > limit:
+        raise LiveError(
+            f"{name}: stale candles: newest {age:.0f}s old (limit {limit:.0f}s)")
+
+
+def _env_float(key: str, default: float) -> float:
+    try:
+        raw = os.environ.get(f"BLACKBIRD_{key}")
+        return float(raw) if raw not in (None, "") else default
+    except ValueError:
+        return default
+
+
+def _env_int(key: str, default: int) -> int:
+    try:
+        raw = os.environ.get(f"BLACKBIRD_{key}")
+        return int(float(raw)) if raw not in (None, "") else default
+    except ValueError:
+        return default
+
+
+class _HttpFeed:
+    """پایهٔ آداپترهای HTTP: timeout + retry/backoff + رد کندل کهنه."""
+
+    name = "http"
+    BASE = ""
+
+    def __init__(self, timeout: float | None = None,
+                 retry_attempts: int | None = None,
+                 retry_delay: float | None = None,
+                 max_age_sec: float | None = None,
+                 clock=None, sleep=None) -> None:
+        self.timeout = timeout if timeout is not None else _env_float("FEED_TIMEOUT", 6.0)
+        self.retry_attempts = (retry_attempts if retry_attempts is not None
+                               else _env_int("FEED_RETRIES", 3))
+        self.retry_delay = retry_delay if retry_delay is not None else _env_float("FEED_RETRY_DELAY", 0.4)
+        self.max_age_sec = max_age_sec
+        self._clock = clock or time.time
+        self._sleep = sleep
+
+    def _get(self, url: str):
+        return with_retries(
+            lambda: get_json(url, timeout=self.timeout),
+            attempts=max(1, self.retry_attempts),
+            delay=max(0.0, self.retry_delay),
+            sleep=self._sleep,
+        )
+
+    def _normalise(self, rows: List[Candle], interval: str,
+                   limit: int) -> List[Candle]:
+        out = _sorted_candles(rows, limit)
+        _reject_stale(self.name, out, interval, self._clock(), self.max_age_sec)
+        return out
+
+
+# ---------- Bybit v5 (linear) ----------
+class BybitFeed(_HttpFeed):
     """Bybit v5 — داده عمومی (بدون کلید)."""
 
     name = "bybit"
     BASE = "https://api.bybit.com"
 
     def ticker(self, symbol: str) -> float:
-        data = get_json(f"{self.BASE}/v5/market/tickers?category=linear&symbol={symbol}")
+        data = self._get(
+            f"{self.BASE}/v5/market/tickers?category=linear&symbol={urllib_quote(symbol)}")
         rows = (data or {}).get("result", {}).get("list") or []
         if not rows:
             raise LiveError("bybit: empty ticker")
         return float(rows[0]["lastPrice"])
 
     def candles(self, symbol: str, interval: str, limit: int) -> List[Candle]:
-        q = urllib_quote(symbol)
-        data = get_json(
-            f"{self.BASE}/v5/market/kline?category=linear&symbol={q}"
-            f"&interval={interval}&limit={limit}")
+        data = self._get(
+            f"{self.BASE}/v5/market/kline?category=linear"
+            f"&symbol={urllib_quote(symbol)}"
+            f"&interval={_interval_label(interval, 'minutes')}&limit={limit}")
         rows = (data or {}).get("result", {}).get("list") or []
-        out: List[Candle] = []
-        for r in reversed(rows):   # bybit: newest first
-            out.append(Candle(ts=float(r[0]), open=float(r[1]), high=float(r[2]),
-                              low=float(r[3]), close=float(r[4]),
-                              volume=float(r[5])))
-        return out
+        out = [_candle(r[0], r[1], r[2], r[3], r[4], r[5]) for r in rows]
+        return self._normalise(out, interval, limit)
 
 
-class BinanceFeed:
-    """Binance — داده عمومی (بدون کلید)."""
+# ---------- Binance (legacy, explicit only) ----------
+class BinanceFeed(_HttpFeed):
+    """Binance — داده عمومی (بدون کلید). فقط در حالت صریح استفاده می‌شود."""
 
     name = "binance"
     BASE = "https://api.binance.com"
 
     def ticker(self, symbol: str) -> float:
-        q = urllib_quote(symbol)
-        data = get_json(f"{self.BASE}/api/v3/ticker/price?symbol={q}")
+        data = self._get(
+            f"{self.BASE}/api/v3/ticker/price?symbol={urllib_quote(symbol)}")
         return float((data or {})["price"])
 
     def candles(self, symbol: str, interval: str, limit: int) -> List[Candle]:
-        q = urllib_quote(symbol)
-        data = get_json(f"{self.BASE}/api/v3/klines?symbol={q}"
-                        f"&interval={interval}m&limit={limit}")
-        out: List[Candle] = []
-        for r in (data or []):
-            out.append(Candle(ts=float(r[0]), open=float(r[1]), high=float(r[2]),
-                              low=float(r[3]), close=float(r[4]),
-                              volume=float(r[5])))
-        return out
+        data = self._get(
+            f"{self.BASE}/api/v3/klines?symbol={urllib_quote(symbol)}"
+            f"&interval={_interval_label(interval, 'm')}&limit={limit}")
+        out = [_candle(r[0], r[1], r[2], r[3], r[4], r[5]) for r in (data or [])]
+        return self._normalise(out, interval, limit)
+
+
+# ---------- OKX ----------
+class OkxFeed(_HttpFeed):
+    """OKX v5 — داده عمومی (بدون کلید)؛ کندل‌ها جدیدترین‌اول می‌آیند."""
+
+    name = "okx"
+    BASE = "https://www.okx.com"
+
+    @staticmethod
+    def _check(data, name: str):
+        code = str((data or {}).get("code", "0"))
+        if code != "0":
+            raise LiveError(f"{name}: okx code {code} {(data or {}).get('msg', '')}")
+        return data
+
+    def ticker(self, symbol: str) -> float:
+        data = self._check(
+            self._get(f"{self.BASE}/api/v5/market/ticker?instId={okx_symbol(symbol)}"),
+            "ticker")
+        rows = data.get("data") or []
+        if not rows:
+            raise LiveError("okx: empty ticker")
+        return float(rows[0]["last"])
+
+    def candles(self, symbol: str, interval: str, limit: int) -> List[Candle]:
+        data = self._check(
+            self._get(f"{self.BASE}/api/v5/market/candles"
+                      f"?instId={okx_symbol(symbol)}"
+                      f"&bar={_interval_label(interval, 'm')}&limit={limit}"),
+            "candles")
+        rows = data.get("data") or []
+        # [ts, o, h, l, c, vol, volCcy, volCcyQuote, confirm] — جدیدترین‌اول
+        out = [_candle(r[0], r[1], r[2], r[3], r[4], r[5]) for r in rows]
+        return self._normalise(out, interval, limit)
+
+
+# ---------- Bitget v2 (spot) ----------
+class BitgetFeed(_HttpFeed):
+    """Bitget v2 spot — داده عمومی (بدون کلید)."""
+
+    name = "bitget"
+    BASE = "https://api.bitget.com"
+
+    def ticker(self, symbol: str) -> float:
+        data = self._get(
+            f"{self.BASE}/api/v2/spot/market/tickers?symbol={urllib_quote(symbol)}")
+        if str((data or {}).get("code", "00000")) not in ("00000", "0"):
+            raise LiveError(f"bitget: code {(data or {}).get('code')}")
+        rows = (data or {}).get("data") or []
+        if not rows:
+            raise LiveError("bitget: empty ticker")
+        row = rows[0]
+        for key in ("lastPr", "close", "last"):
+            if row.get(key) not in (None, ""):
+                return float(row[key])
+        raise LiveError("bitget: ticker has no last price")
+
+    def candles(self, symbol: str, interval: str, limit: int) -> List[Candle]:
+        data = self._get(
+            f"{self.BASE}/api/v2/spot/market/candles"
+            f"?symbol={urllib_quote(symbol)}"
+            f"&granularity={_interval_label(interval, 'min')}&limit={limit}")
+        if str((data or {}).get("code", "00000")) not in ("00000", "0"):
+            raise LiveError(f"bitget: code {(data or {}).get('code')}")
+        rows = (data or {}).get("data") or []
+        # [ts, o, h, l, c, baseVol, quoteVol, ...]
+        out = [_candle(r[0], r[1], r[2], r[3], r[4], r[5]) for r in rows]
+        return self._normalise(out, interval, limit)
+
+
+# ---------- MEXC ----------
+class MexcFeed(_HttpFeed):
+    """MEXC v3 — داده عمومی (بدون کلید)."""
+
+    name = "mexc"
+    BASE = "https://api.mexc.com"
+
+    def ticker(self, symbol: str) -> float:
+        data = self._get(
+            f"{self.BASE}/api/v3/ticker/price?symbol={urllib_quote(symbol)}")
+        if not (data or {}).get("price"):
+            raise LiveError("mexc: empty ticker")
+        return float(data["price"])
+
+    def candles(self, symbol: str, interval: str, limit: int) -> List[Candle]:
+        data = self._get(
+            f"{self.BASE}/api/v3/klines?symbol={urllib_quote(symbol)}"
+            f"&interval={_interval_label(interval, 'm')}&limit={limit}")
+        rows = data if isinstance(data, list) else []
+        # [openTime, o, h, l, c, vol, closeTime, ...]
+        out = [_candle(r[0], r[1], r[2], r[3], r[4], r[5]) for r in rows]
+        return self._normalise(out, interval, limit)
 
 
 class SyntheticFeed:
-    """آخرین سنگر: منبع داخلی؛ با قطع کامل شبکه هم سیستم زنده می‌ماند."""
+    """منبع داخلی — فقط وقتی صریحاً به‌عنوان منبع پیکربندی شود."""
 
     name = "synthetic"
 
@@ -117,79 +350,170 @@ class SyntheticFeed:
         return self._candles[-limit:]
 
 
-def urllib_quote(symbol: str) -> str:
-    import urllib.parse
-    return urllib.parse.quote(symbol, safe="")
+_SOURCE_FACTORIES = {
+    "bybit": BybitFeed,
+    "binance": BinanceFeed,
+    "okx": OkxFeed,
+    "bitget": BitgetFeed,
+    "mexc": MexcFeed,
+}
 
 
 class AutoFeed:
-    """زنجیرهٔ تأمین: bybit → binance → synthetic. با ثبت منبع فعال."""
+    """فید اصلی موتور.
 
-    def __init__(self, mode: str = "auto") -> None:
-        self.mode = mode
-        self._cache: dict = {}
-        self.active = "synthetic"
-        self._synthetic = SyntheticFeed()
-        self._chain: List[Feed] = []
-        if mode in ("auto", "bybit"):
-            self._chain.append(BybitFeed())
-        if mode in ("auto", "binance"):
-            self._chain.append(BinanceFeed())
-        if not self._chain:
-            self._chain = [self._synthetic]
+    حالت ``auto`` بین منابع واقعی جابه‌جا می‌شود؛ حالت صریح فقط همان منبع را
+    می‌پذیرد و در صورت خطا بالا می‌رود. سنتتیک فقط با ``synthetic`` ساخته می‌شود.
+    """
+
+    def __init__(self, mode: str = "auto", interval: str = "5", *,
+                 timeout: float | None = None,
+                 retry_attempts: int | None = None,
+                 retry_delay: float | None = None,
+                 max_age_sec: float | None = None,
+                 stale_after_sec: float | None = None,
+                 clock=None, sleep=None) -> None:
+        self.mode = str(mode or "auto").strip().lower()
+        self.interval = str(interval or "5")
+        self._clock = clock or time.time
+        self.stale_after_sec = (stale_after_sec if stale_after_sec is not None
+                                else _env_float("FEED_STALE_SEC", 180.0))
+        self.active = "none"
+        self._last_tick_at: Optional[float] = None
+        self._last_error: Optional[str] = None
+        self._last_error_at: Optional[float] = None
+        self._failures = 0
+        self._config_error: Optional[str] = None
+
+        kwargs = dict(timeout=timeout, retry_attempts=retry_attempts,
+                      retry_delay=retry_delay, max_age_sec=max_age_sec,
+                      clock=self._clock, sleep=sleep)
+        if self.mode == "synthetic":
+            self._chain: List[Feed] = [SyntheticFeed()]  # type: ignore[list-item]
+            self.active = "synthetic"
+        elif self.mode in ("auto", "live"):
+            self._chain = [_SOURCE_FACTORIES[n](**kwargs) for n in DEFAULT_CHAIN]
+        elif self.mode in _SOURCE_FACTORIES:
+            self._chain = [_SOURCE_FACTORIES[self.mode](**kwargs)]
+        else:
+            self._chain = []
+            self._config_error = (
+                f"unsupported feed mode {self.mode!r}; "
+                f"valid: auto|live|synthetic|{', '.join(sorted(_SOURCE_FACTORIES))}")
+
+    # ---------- وضعیت ----------
+    @property
+    def sources(self) -> List[str]:
+        return [getattr(f, "name", "?") for f in self._chain]
+
+    @property
+    def live(self) -> bool:
+        return self.active in LIVE_SOURCES
+
+    def describe(self) -> str:
+        """خط راه‌اندازی صادقانه: feed=<source> live=true/false."""
+        live = "false" if self.mode == "synthetic" else "true"
+        return (f"feed={self.mode} live={live} "
+                f"sources={','.join(self.sources) or 'none'}")
+
+    def log_startup(self) -> None:
+        print(self.describe(), flush=True)
+
+    def status_snapshot(self) -> dict:
+        now = self._clock()
+        age = None if self._last_tick_at is None else max(0.0, now - self._last_tick_at)
+        stale = age is None or age > self.stale_after_sec or bool(self._config_error)
+        return {
+            "source": self.active,
+            "mode": self.mode,
+            "live": bool(self.live),
+            "last_tick_at": self._last_tick_at,
+            "last_tick_age_sec": age,
+            "last_error": self._last_error or self._config_error,
+            "last_error_at": self._last_error_at,
+            "stale": bool(stale),
+            "stale_after_sec": self.stale_after_sec,
+            "failures": self._failures,
+            "sources": self.sources,
+        }
+
+    def _record_success(self, source: str) -> None:
+        self.active = source
+        self._last_tick_at = self._clock()
+        self._last_error = None
+        self._failures = 0
+
+    def _fail(self, errors: List[str]) -> LiveError:
+        detail = "; ".join(errors) if errors else (self._config_error or "feed unavailable")
+        self._last_error = ("no live source served data: " + detail)[:1000]
+        self._last_error_at = self._clock()
+        self._failures += 1
+        return LiveError(self._last_error)
 
     # ---------- تیکر ----------
     def ticker(self, symbol: str) -> float:
+        errors: List[str] = []
         for feed in self._chain:
             try:
-                price = with_retries(lambda f=feed: f.ticker(symbol), attempts=2)
-                self.active = feed.name
-                return float(price)
-            except LiveError:
+                price = float(feed.ticker(symbol))
+                self._record_success(feed.name)
+                return price
+            except LiveError as exc:
+                errors.append(f"{feed.name}: {exc}")
                 continue
-        self.active = "synthetic"
-        return self._synthetic.ticker(symbol)
+        raise self._fail(errors)
 
     def dual(self, symbol: str, reference: float) -> tuple[float, float, str]:
         """دو قیمت مستقل برای Witness؛ با یک منبع، اختلاف صفر (بدون هشدار کاذب)."""
-        a = b = reference
-        src = "synthetic"
-        got = 0
+        prices: List[float] = []
+        src = "synthetic" if self.mode == "synthetic" else "unavailable"
         for feed in self._chain[:2]:
             try:
-                p = with_retries(lambda f=feed: f.ticker(symbol), attempts=1)
-                if got == 0:
-                    a, src = float(p), feed.name
-                else:
-                    b = float(p)
-                    break
-                got += 1
+                price = float(feed.ticker(symbol))
             except LiveError:
                 continue
-        if got < 2:
-            b = a
+            if not prices:
+                src = feed.name
+            prices.append(price)
+        if not prices:
+            return reference, reference, "unavailable"
+        a = prices[0]
+        b = prices[1] if len(prices) > 1 else a
         return a, b, src
 
     # ---------- کندل ----------
     def candles(self, symbol: str, interval: str, limit: int) -> List[Candle]:
+        errors: List[str] = []
         for feed in self._chain:
             try:
-                rows = with_retries(lambda f=feed: f.candles(symbol, interval, limit),
-                                    attempts=2)
-                if rows:
-                    self.active = feed.name
-                    return rows
-            except LiveError:
+                rows = feed.candles(symbol, interval, limit)
+                if not rows:
+                    raise LiveError(f"{feed.name}: empty candles")
+                self._record_success(feed.name)
+                return rows
+            except LiveError as exc:
+                errors.append(f"{feed.name}: {exc}")
                 continue
-        self.active = "synthetic"
-        return self._synthetic.candles(symbol, interval, limit)
+        raise self._fail(errors)
 
     def market(self, symbol: str) -> MarketData:
-        price = self.ticker(symbol)
-        rows = self.candles(symbol, "5", 20)
-        closes = [c.close for c in rows] or [price]
-        vwap = sum(closes) / len(closes)
-        dev = (price - vwap) / max(1e-9, vwap)
-        trend = "up" if dev > 0.0015 else ("down" if dev < -0.0015 else "range")
-        return MarketData(symbol=symbol, price=round(price, 2),
-                          vwap=round(vwap, 2), trend=trend, timestamp=time.time())
+        """تیکر + کندل از یک منبع واحد (بدون ترکیب منابع در یک عکس)."""
+        errors: List[str] = []
+        for feed in self._chain:
+            try:
+                price = float(feed.ticker(symbol))
+                rows = feed.candles(symbol, self.interval, 20)
+                if not rows:
+                    raise LiveError(f"{feed.name}: empty candles")
+            except LiveError as exc:
+                errors.append(f"{feed.name}: {exc}")
+                continue
+            self._record_success(feed.name)
+            closes = [c.close for c in rows] or [price]
+            vwap = sum(closes) / len(closes)
+            dev = (price - vwap) / max(1e-9, vwap)
+            trend = "up" if dev > 0.0015 else ("down" if dev < -0.0015 else "range")
+            return MarketData(symbol=symbol, price=round(price, 2),
+                              vwap=round(vwap, 2), trend=trend,
+                              timestamp=time.time())
+        raise self._fail(errors)

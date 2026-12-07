@@ -75,10 +75,10 @@ def _engine_loop() -> None:
         cfg_obj = LiveConfig.from_env()
         cfg_obj.mode = "paper"
         cfg_obj.ensure_dirs()
-        feed = AutoFeed(cfg_obj.feed)
+        feed = AutoFeed(cfg_obj.feed, cfg_obj.interval)
         cycle_seconds = max(15, int(getattr(bb_engine, "CYCLE_SECONDS", 60)))
         print(f"[botkeep] engine start: {cfg_obj.mode} {cfg_obj.symbol} "
-              f"cycle={cycle_seconds}s feed={getattr(feed, 'active', '?')}", flush=True)
+              f"cycle={cycle_seconds}s {feed.describe()}", flush=True)
         while not _STOP.is_set():
             try:
                 bb_engine.cycle(cfg_obj, feed)

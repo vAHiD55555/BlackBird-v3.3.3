@@ -127,5 +127,8 @@ tests/                تست‌های واحد و امنیتی
 - `PAPER_AUTORUN` (پیش‌فرض `1`): اجرای خودکار چرخهٔ paper روی دادهٔ زنده.
 - `PAPER_CYCLE_SEC` (پیش‌فرض `60`): فاصلهٔ چرخه‌ها (ثانیه).
 - `BLACKBIRD_MODE=paper` (پیش‌فرض): فقط paper؛ `live` فقط با کلیدهای صرافی.
-- `BLACKBIRD_FEED=auto` (bybit → binance → synthetic).
+- `BLACKBIRD_FEED=auto` (bybit → okx → bitget → mexc؛ همه عمومی و بدون کلید).
+  حالت صریح (`bybit`/`okx`/`bitget`/`mexc`) فقط همان منبع را می‌پذیرد و در خطا
+  بالا می‌رود؛ سقوط پنهان به سنتتیک وجود ندارد. `synthetic` فقط با درخواست صریح.
+  وضعیت فید (منبع، زمان آخرین تیک، آخرین خطا، کهنگی) در `/healthz`، حالت موتور و داشبورد می‌آید.
 - `BLACKBIRD_SYMBOL=BTCUSDT`, `BLACKBIRD_INTERVAL=5`.

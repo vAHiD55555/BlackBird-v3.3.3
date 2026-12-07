@@ -335,11 +335,16 @@ def build_overview(user=None) -> dict:
                 "vwap": None,
                 "trend": None,
                 "timestamp": es_snapshot.get("ts"),
-                "stale": not bool(engine.get("fresh")),
+                "stale": (not bool(engine.get("fresh"))) or bool(engine.get("feed_stale")),
                 "source": "engine",
                 "feed": engine.get("feed"),
+                "feed_live": engine.get("feed_live"),
+                "feed_last_tick_at": engine.get("feed_last_tick_at"),
+                "feed_last_error": engine.get("feed_last_error"),
+                "feed_stale": engine.get("feed_stale"),
                 "mode": engine.get("mode"),
-                "engine_status": "ok" if not engine.get("last_error") else "error",
+                "engine_status": ("ok" if not engine.get("last_error")
+                                  and not engine.get("feed_stale") else "error"),
             }
             journal = {
                 "entries": engine.get("journal_count", 0),
@@ -456,6 +461,11 @@ def build_overview(user=None) -> dict:
             "cycle_seconds": engine.get("cycle_seconds"),
             "mode": engine.get("mode"),
             "feed": engine.get("feed"),
+            "feed_live": engine.get("feed_live"),
+            "feed_last_tick_at": engine.get("feed_last_tick_at"),
+            "feed_last_error": engine.get("feed_last_error"),
+            "feed_stale": engine.get("feed_stale"),
+            "feed_sources": engine.get("feed_sources"),
             "errors": engine.get("errors", []),
         },
         "vars": _safe(lambda: [
@@ -694,7 +704,26 @@ class Handler(BaseHTTPRequestHandler):
             return
 
         if path in ("/health", "/healthz", "/readyz"):
-            self._json({"status": "ok", "service": "blackbird"})
+            body = {
+                "status": "ok", "service": "blackbird",
+                "feed": None, "feed_live": None, "feed_last_tick_at": None,
+                "feed_last_error": None, "feed_stale": None,
+                "feed_configured": CFG.feed,
+            }
+            # وضعیت فید از حالتِ نوشته‌شدهٔ موتور خوانده می‌شود؛ هیچ عددی جعل نمی‌شود.
+            try:
+                es = read_engine_state(cfg=CFG)
+            except Exception:
+                es = {}
+            if es.get("available"):
+                body.update({
+                    "feed": es.get("feed"),
+                    "feed_live": es.get("feed_live"),
+                    "feed_last_tick_at": es.get("feed_last_tick_at"),
+                    "feed_last_error": es.get("feed_last_error"),
+                    "feed_stale": es.get("feed_stale"),
+                })
+            self._json(body)
             return
         if path == "/api/public/status":
             self._json({

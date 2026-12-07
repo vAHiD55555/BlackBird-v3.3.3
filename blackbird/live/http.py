@@ -14,8 +14,25 @@ from typing import Any, Dict, Optional
 UA = "BlackBird/1.0 (+rule-first)"
 
 
+# کدهایی که تلاش مجدد با backoff روی آن‌ها معنا دارد: محدودیت نرخ و خطاهای گذرای سرور.
+RETRYABLE_STATUS = frozenset({408, 425, 429, 500, 502, 503, 504})
+
+
 class LiveError(RuntimeError):
-    """هر خطای زیرساخت زنده (شبکه/بروکر/فید)."""
+    """هر خطای زیرساخت زنده (شبکه/بروکر/فید).
+
+    ``status`` کد HTTP است (اگر پاسخ HTTP بوده) تا لایهٔ فید بتواند 429/5xx را
+    از خطاهای دائمی (مثل 403) جدا کند. ``status=None`` یعنی خطای شبکه/تجزیه که
+    گذرا فرض می‌شود.
+    """
+
+    def __init__(self, message: str, status: int | None = None) -> None:
+        super().__init__(message)
+        self.status = status
+
+    @property
+    def retryable(self) -> bool:
+        return self.status is None or self.status in RETRYABLE_STATUS or self.status >= 500
 
 
 def _request(url: str, method: str, headers: Dict[str, str],
@@ -30,7 +47,7 @@ def _request(url: str, method: str, headers: Dict[str, str],
             raw = resp.read()
     except urllib.error.HTTPError as exc:      # 4xx/5xx
         detail = exc.read()[:300].decode("utf-8", "replace")
-        raise LiveError(f"HTTP {exc.code} {url}: {detail}") from exc
+        raise LiveError(f"HTTP {exc.code} {url}: {detail}", status=exc.code) from exc
     except urllib.error.URLError as exc:
         raise LiveError(f"network {url}: {exc.reason}") from exc
     except TimeoutError as exc:
@@ -66,14 +83,22 @@ def now_ms() -> int:
     return int(time.time() * 1000)
 
 
-def with_retries(fn, attempts: int = 2, delay: float = 0.4):
-    """تلاش مجدد ملایم؛ در نهایت LiveError."""
-    last: Exception | None = None
+def with_retries(fn, attempts: int = 2, delay: float = 0.4,
+                 factor: float = 2.0, max_delay: float = 8.0,
+                 sleep=None):
+    """تلاش مجدد با backoff نمایی؛ فقط خطاهای گذرا (شبکه/429/5xx).
+
+    خطاهای دائمی مثل 403/404 بلافاصله بالا می‌روند تا فید سریع به منبع بعدی برود.
+    """
+    last: LiveError | None = None
+    sleeper = sleep or time.sleep
     for i in range(max(1, attempts)):
         try:
             return fn()
         except LiveError as exc:
             last = exc
-            if i + 1 < attempts:
-                time.sleep(delay * (i + 1))
-    raise LiveError(str(last))
+            if i + 1 >= attempts or not exc.retryable:
+                break
+            sleeper(min(max_delay, delay * (factor ** i)))
+    assert last is not None
+    raise LiveError(str(last), status=last.status)
