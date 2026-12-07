@@ -3,7 +3,8 @@
   "use strict";
 
   var canvas = document.getElementById("galaxy");
-  if (!canvas) return;
+  /* صفحهٔ ورود کهکشان ندارد؛ دکمهٔ گوگل باید در هر حال راه بیفتد. */
+  if (!canvas) { setupAuth(); return; }
   var ctx = canvas.getContext("2d", { alpha: false });
 
   var TAU = Math.PI * 2;
