@@ -43,21 +43,45 @@ class PaperBroker:
 
     # ---------- ذخیره/بازیابی ----------
     def _load(self) -> None:
+        self.load_error = None
         if not self.path or not self.path.exists():
             return
         try:
             d = json.loads(self.path.read_text(encoding="utf-8"))
-            self.cash = float(d.get("cash", self.cash))
-            self.qty = float(d.get("qty", 0.0))
-            self.entry = float(d.get("entry", 0.0))
-            self.opened = float(d.get("opened", 0.0))
-            self.fees = float(d.get("fees", 0.0))
-            self.realized_pnl = float(d.get("realized_pnl", self.realized_pnl))
-            self.trades = int(d.get("trades", self.trades))
-            self.wins = int(d.get("wins", self.wins))
-            self.initial_balance = float(d.get("initial_balance", self.initial_balance))
-        except (json.JSONDecodeError, OSError, ValueError):
-            pass   # فایل خراب → شروع تازه با موجودی اولیه
+            if not isinstance(d, dict):
+                raise ValueError("state root must be an object")
+            import math
+            values = {
+                "cash": float(d.get("cash", self.cash)),
+                "qty": float(d.get("qty", 0.0)),
+                "entry": float(d.get("entry", 0.0)),
+                "opened": float(d.get("opened", 0.0)),
+                "fees": float(d.get("fees", 0.0)),
+                "realized_pnl": float(d.get("realized_pnl", self.realized_pnl)),
+                "trades": int(d.get("trades", self.trades)),
+                "wins": int(d.get("wins", self.wins)),
+                "initial_balance": float(d.get("initial_balance", self.initial_balance)),
+            }
+            if not all(math.isfinite(v) for v in values.values()):
+                raise ValueError("non-finite paper state")
+            if values["cash"] < 0 or values["initial_balance"] <= 0 or values["fees"] < 0:
+                raise ValueError("invalid paper balances")
+            if values["trades"] < 0 or values["wins"] < 0 or values["wins"] > values["trades"]:
+                raise ValueError("invalid paper trade counters")
+            if values["qty"] != 0 and values["entry"] <= 0:
+                raise ValueError("open position has invalid entry")
+            self.cash = values["cash"]
+            self.qty = values["qty"]
+            self.entry = values["entry"]
+            self.opened = values["opened"]
+            self.fees = values["fees"]
+            self.realized_pnl = values["realized_pnl"]
+            self.trades = values["trades"]
+            self.wins = values["wins"]
+            self.initial_balance = values["initial_balance"]
+        except (json.JSONDecodeError, OSError, TypeError, ValueError) as exc:
+            # Never silently replace a damaged account with a fresh balance.
+            self.load_error = f"{type(exc).__name__}: {exc}"
 
     def _save(self) -> None:
         if not self.path:
@@ -86,6 +110,8 @@ class PaperBroker:
 
     def submit(self, order: Order) -> Order:
         """باز کردن یک پوزیشن جدید (بلند یا کوتاه)."""
+        if self.load_error:
+            raise LiveError(f"paper: persisted state invalid; trading blocked ({self.load_error})")
         if self.qty != 0:
             raise LiveError("paper: پوزیشن باز تکراری رد شد.")
         fee_rate = self.maker_fee if order.maker else self.taker_fee
@@ -122,8 +148,13 @@ class PaperBroker:
         else:              # کوتاه → خرید برای بستن
             pnl = (self.entry - mark) * q - fee
             self.cash -= q * mark + fee
-        self.qty = 0.0
-        self.entry = 0.0
+        remaining = abs(self.qty) - q
+        if remaining <= 1e-12:
+            self.qty = 0.0
+            self.entry = 0.0
+            self.opened = 0.0
+        else:
+            self.qty = remaining if self.qty > 0 else -remaining
         self.fees += fee
         self._save()
         return pnl
@@ -187,4 +218,5 @@ class PaperBroker:
             "wins": self.wins,
             "win_rate": self.win_rate(),
             "mark_price": m,
+            "state_error": self.load_error,
         }

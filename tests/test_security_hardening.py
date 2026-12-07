@@ -466,6 +466,36 @@ class TestHttpSurface(unittest.TestCase):
         finally:
             self.server.CFG.api_key = original
 
+    def test_google_login_sets_lax_cookie_and_session_is_recognized(self):
+        from blackbird.security.google_auth import GoogleAuthResult, GoogleUser
+        user = GoogleUser(email="owner@blackbird.ir", name="Owner", sub="google-sub",
+                          verified_email=True)
+        result = GoogleAuthResult(ok=True, user=user)
+        with mock.patch.object(self.server.ACCESS, "authenticate_google",
+                               return_value=(result, Role.ADMIN)):
+            status, headers, body = self.request(
+                "POST", "/api/auth/google",
+                body=json.dumps({"credential": "test-id-token"}),
+                headers={"Content-Type": "application/json"},
+            )
+        self.assertEqual(status, 200)
+        cookie = headers.get("Set-Cookie", "")
+        self.assertIn("SameSite=Lax", cookie)
+        self.assertIn("HttpOnly", cookie)
+        token = cookie.split(";", 1)[0]
+        self.assertTrue(token.startswith("bb_session="))
+        status, _, session_body = self.request("GET", "/api/session",
+                                               headers={"Cookie": token})
+        self.assertEqual(status, 200)
+        self.assertTrue(json.loads(session_body)["authenticated"])
+
+    def test_session_cookie_is_secure_when_forwarded_https(self):
+        handler = self.server.Handler.__new__(self.server.Handler)
+        handler.headers = {"X-Forwarded-Proto": "https"}
+        cookie = handler._session_cookie("opaque")
+        self.assertIn("SameSite=Lax", cookie)
+        self.assertIn("Secure", cookie)
+
     def test_logout_invalidates_session(self):
         headers = self.session_cookie("admin")
         status, _, _ = self.request("POST", "/api/auth/logout", body="{}",

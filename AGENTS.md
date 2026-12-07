@@ -56,7 +56,7 @@
 - **ورود گوگل واقعی است**: تأیید RS256 با پیاده‌سازی خالص پایتون و fail-closed؛
   هیچ «fallback بدون بررسی امضا» مجاز نیست. عضویت از `GOOGLE_ALLOWED_DOMAINS`
   یا `GOOGLE_AUTHORIZED_EMAILS` می‌آید؛ حساب گوگلِ غیرعضو فقط دمو می‌بیند.
-- **جلسه** در کوکی `HttpOnly` + `SameSite=Strict` است؛ توکن را در localStorage،
+- **جلسه** در کوکی `HttpOnly` + `SameSite=Lax` است؛ توکن را در localStorage،
   URL یا JavaScript قرار ندهید. همهٔ POSTها باید هم‌مبدأ باشند.
 - **فرانت‌اند بدون CDN و بدون inline style/script** است تا CSP سخت‌گیرانه بماند
   (`style-src 'self'`). فونت و دارایی‌ها محلی‌اند.

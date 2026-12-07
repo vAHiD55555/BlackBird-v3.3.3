@@ -58,6 +58,30 @@ class TestPaperRunnerTick(unittest.TestCase):
         self.assertIn("feed error", res.get("error", ""))
         self.assertIn("feed error", self.state.get("runner_last_error", ""))
 
+    def test_broker_submit_failure_is_not_reported_as_success(self):
+        from types import SimpleNamespace
+        from blackbird.models import Order, Side
+
+        class OrderBird:
+            account = type("AccountState", (), {"halted": False})()
+            def run_cycle(self, data):
+                return SimpleNamespace(
+                    order=Order(symbol="BTCUSDT", side=Side.BUY, quantity=0.1, price=100.0),
+                    proposal=object(),
+                )
+
+        class FailingBroker:
+            def position(self):
+                return None
+            def submit(self, order):
+                raise RuntimeError("paper write failed")
+
+        state = {}
+        result = run_one_tick(self.cfg, OrderBird(), self.feed, FailingBroker(), state, self.lock)
+        self.assertFalse(result["ok"])
+        self.assertIn("broker error", result["error"])
+        self.assertIn("broker error", state["runner_last_error"])
+
     def test_halted_skips(self):
         self.bird.account.halted = True
         res = run_one_tick(self.cfg, self.bird, self.feed, self.broker, self.state, self.lock)
@@ -96,6 +120,27 @@ class TestPnLMath(unittest.TestCase):
         b.record_trade(pnl)
         self.assertGreater(pnl, 0)
         self.assertAlmostEqual(b.win_rate(), 1.0)
+
+    def test_partial_close_preserves_remaining_position(self):
+        from blackbird.models import Order, Side
+        b = PaperBroker(1000.0)
+        b.submit(Order(symbol="BTCUSDT", side=Side.BUY, quantity=4.0, price=50.0, maker=True))
+        pnl = b.close(1.5, 60.0, "partial")
+        self.assertAlmostEqual(b.qty, 2.5)
+        self.assertAlmostEqual(b.entry, 50.0)
+        self.assertGreater(pnl, 0)
+
+    def test_corrupt_state_blocks_new_orders(self):
+        from pathlib import Path
+        from blackbird.models import Order, Side
+        with tempfile.TemporaryDirectory() as td:
+            path = Path(td) / "broker.json"
+            path.write_text("{broken", encoding="utf-8")
+            b = PaperBroker(1000.0, path=path)
+            self.assertTrue(b.load_error)
+            self.assertTrue(b.snapshot()["state_error"])
+            with self.assertRaises(Exception):
+                b.submit(Order(symbol="BTCUSDT", side=Side.BUY, quantity=1.0, price=50.0, maker=True))
 
     def test_win_rate_zero_trades(self):
         b = PaperBroker(1000.0)

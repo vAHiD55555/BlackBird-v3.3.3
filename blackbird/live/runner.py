@@ -90,30 +90,25 @@ def run_one_tick(cfg: LiveConfig, bird: Any, feed: Any, broker: Any,
             pos = broker.position() if hasattr(broker, "position") else None
             if pos is not None:
                 qty = float(pos.get("qty", 0.0))
-                side_val = getattr(order.side, "value", str(order.side))
+                side_val = str(getattr(order.side, "value", order.side)).upper()
                 if (qty > 0 and side_val == "SELL") or (qty < 0 and side_val == "BUY"):
-                    try:
-                        pnl = broker.close(abs(qty), float(data.price), "signal")
-                        if hasattr(broker, "record_trade"):
-                            broker.record_trade(float(pnl))
-                    except Exception:
-                        pass
+                    pnl = broker.close(abs(qty), float(data.price), "signal")
+                    if hasattr(broker, "record_trade"):
+                        broker.record_trade(float(pnl))
             if broker.position() is None:
-                try:
-                    broker.submit(order)
-                except Exception:
-                    pass
-    except Exception as exc:
-        with lock:
-            state["runner_last_error"] = f"broker error: {type(exc).__name__}: {redact_text(exc)}"
-
-    try:
+                broker.submit(order)
         if hasattr(broker, "mark"):
             broker.mark = float(data.price)
         else:
             setattr(broker, "_mark", float(data.price))
-    except Exception:
-        pass
+    except Exception as exc:
+        err = f"broker error: {type(exc).__name__}: {redact_text(exc)}"
+        with lock:
+            state["runner_last_error"] = err
+        result["error"] = err
+        result["cycle"] = cycle
+        result["ok"] = False
+        return result
 
     result["ok"] = True
     result["cycle"] = cycle
