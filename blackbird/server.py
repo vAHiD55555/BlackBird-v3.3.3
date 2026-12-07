@@ -586,7 +586,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def _session_cookie(self, token: str, max_age: int = 8 * 3600) -> str:
         parts = [
-            f"{COOKIE_NAME}={token}", "Path=/", "HttpOnly", "SameSite=Strict",
+            f"{COOKIE_NAME}={token}", "Path=/", "HttpOnly", "SameSite=Lax",
             f"Max-Age={max_age}",
         ]
         if self._is_https():
@@ -594,7 +594,7 @@ class Handler(BaseHTTPRequestHandler):
         return "; ".join(parts)
 
     def _clear_cookie(self) -> str:
-        parts = [f"{COOKIE_NAME}=", "Path=/", "HttpOnly", "SameSite=Strict", "Max-Age=0"]
+        parts = [f"{COOKIE_NAME}=", "Path=/", "HttpOnly", "SameSite=Lax", "Max-Age=0"]
         if self._is_https():
             parts.append("Secure")
         return "; ".join(parts)
@@ -632,7 +632,7 @@ class Handler(BaseHTTPRequestHandler):
     def _same_origin(self) -> bool:
         origin = self.headers.get("Origin")
         if not origin:
-            return True  # کلاینت غیرمرورگری؛ محافظ اصلی کوکی SameSite=Strict است
+            return True  # کلاینت غیرمرورگری؛ محافظ اصلی کوکی SameSite=Lax است
         if origin == "null":
             return False
         host = self.headers.get("Host", "")
