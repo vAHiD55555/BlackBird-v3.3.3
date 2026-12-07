@@ -98,6 +98,19 @@ class LiveConfig:
     # اعتبارنامه (فقط در حالت live لازم است)
     api_key: str = ""
     api_secret: str = ""
+    
+    # Redis (برای Message Bus در معماری توزیع‌شده)
+    redis_url: str = "redis://localhost:6379/0"
+    
+    # AI Gateway settings
+    ai_enabled: bool = False
+    ai_daily_budget_usd: float = 0.0
+    ai_enable_paid: bool = False
+    ai_ollama_config: dict = field(default_factory=dict)
+    ai_groq_config: dict = field(default_factory=dict)
+    ai_gemini_config: dict = field(default_factory=dict)
+    ai_openai_config: dict = field(default_factory=dict)
+    ai_anthropic_config: dict = field(default_factory=dict)
 
     # ---------- ساخت ----------
     @classmethod
@@ -122,6 +135,18 @@ class LiveConfig:
                 return json_data[key]
             return default
 
+        # Helper for dict configs from JSON
+        def env_or_json_dict(key: str, default: dict) -> dict:
+            env_key = f"BLACKBIRD_{key}"
+            if env_key in os.environ and os.environ[env_key]:
+                try:
+                    return json.loads(os.environ[env_key])
+                except json.JSONDecodeError:
+                    pass
+            if key in json_data and json_data[key]:
+                return json_data[key]
+            return default
+        
         return cls(
             mode=str(env_or_json("MODE", "paper")),
             symbol=str(env_or_json("SYMBOL", "BTCUSDT")),
@@ -155,6 +180,15 @@ class LiveConfig:
             plugin_risk_multiplier_min=float(env_or_json("PLUGIN_RISK_MULTIPLIER_MIN", 0.5)),
             api_key=os.environ.get("BLACKBIRD_API_KEY", "") or json_data.get("API_KEY", ""),
             api_secret=os.environ.get("BLACKBIRD_API_SECRET", "") or json_data.get("API_SECRET", ""),
+            redis_url=str(env_or_json("REDIS_URL", "redis://localhost:6379/0")),
+            ai_enabled=bool(env_or_json("AI_ENABLED", False)),
+            ai_daily_budget_usd=float(env_or_json("AI_DAILY_BUDGET_USD", 0.0)),
+            ai_enable_paid=bool(env_or_json("AI_ENABLE_PAID", False)),
+            ai_ollama_config=env_or_json_dict("AI_OLLAMA_CONFIG", {}),
+            ai_groq_config=env_or_json_dict("AI_GROQ_CONFIG", {}),
+            ai_gemini_config=env_or_json_dict("AI_GEMINI_CONFIG", {}),
+            ai_openai_config=env_or_json_dict("AI_OPENAI_CONFIG", {}),
+            ai_anthropic_config=env_or_json_dict("AI_ANTHROPIC_CONFIG", {}),
         )
 
     # ---------- اعتبارسنجی ----------

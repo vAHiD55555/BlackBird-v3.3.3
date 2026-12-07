@@ -513,9 +513,18 @@ class Handler(BaseHTTPRequestHandler):
             self.send_header("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
 
     def _is_https(self) -> bool:
+        # 1. Force HTTPS via env (for reverse proxy deployments)
+        if os.environ.get("BLACKBIRD_FORCE_HTTPS", "").strip().lower() in ("1", "true", "yes", "on"):
+            return True
+        # 2. Check X-Forwarded-Proto header (standard for reverse proxies)
         proto = (self.headers.get("X-Forwarded-Proto") or "").split(",")[0].strip().lower()
         if proto:
             return proto == "https"
+        # 3. Check X-Forwarded-Ssl header (alternative)
+        fwd_ssl = (self.headers.get("X-Forwarded-Ssl") or "").strip().lower()
+        if fwd_ssl in ("on", "true", "1"):
+            return True
+        # 4. Fallback: check TLS connection directly
         try:
             return self.connection.cipher() is not None
         except Exception:
@@ -585,16 +594,19 @@ class Handler(BaseHTTPRequestHandler):
             return ""
 
     def _session_cookie(self, token: str, max_age: int = 8 * 3600) -> str:
+        # SameSite=Lax allows cookie on top-level navigations (OAuth redirects)
+        # while still providing CSRF protection for same-site requests.
         parts = [
-            f"{COOKIE_NAME}={token}", "Path=/", "HttpOnly", "SameSite=Strict",
+            f"{COOKIE_NAME}={token}", "Path=/", "HttpOnly", "SameSite=Lax",
             f"Max-Age={max_age}",
         ]
+        # Secure flag required for HTTPS (and when SameSite=None, but we use Lax)
         if self._is_https():
             parts.append("Secure")
         return "; ".join(parts)
 
     def _clear_cookie(self) -> str:
-        parts = [f"{COOKIE_NAME}=", "Path=/", "HttpOnly", "SameSite=Strict", "Max-Age=0"]
+        parts = [f"{COOKIE_NAME}=", "Path=/", "HttpOnly", "SameSite=Lax", "Max-Age=0"]
         if self._is_https():
             parts.append("Secure")
         return "; ".join(parts)

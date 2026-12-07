@@ -4,10 +4,15 @@ build-backend = "hatchling.build"
 
 [project]
 name = "blackbird"
-version = "3.3.3"
-description = "BlackBird — paper-trading dashboard"
+version = "3.4.0"
+description = "BlackBird v3.4 — Constitutional Architecture: 3-core separation, plugin system, AI-optional gateway, zero-human operation"
 requires-python = ">=3.11"
-dependencies = []
+dependencies = [
+    "redis>=5.0.0",
+    "jsonschema>=4.20.0",
+    "aiohttp>=3.9.0",
+    "psutil>=5.9.0",
+]
 
 [tool.hatch.build.targets.wheel]
 packages = ["blackbird"]

@@ -1,0 +1,15 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "System Events",
+  "type": "object",
+  "required": ["event_id", "timestamp", "source", "event_type", "payload"],
+  "properties": {
+    "event_id": {"type": "string"},
+    "timestamp": {"type": "number", "minimum": 0},
+    "source": {"type": "string", "enum": ["alpha", "beta", "gamma", "supervisor", "dashboard", "config_guard"]},
+    "event_type": {"type": "string", "enum": ["startup", "shutdown", "halt", "resume", "error", "warning", "info", "config_change", "plugin_load", "plugin_unload", "daily_rollover", "strategy_promoted", "strategy_retired", "kill_switch_triggered", "feed_failover"]},
+    "payload": {"type": "object"},
+    "severity": {"type": "string", "enum": ["low", "medium", "high", "critical"]}
+  },
+  "additionalProperties": false
+}

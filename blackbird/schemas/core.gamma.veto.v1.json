@@ -1,0 +1,32 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Core Gamma Veto",
+  "type": "object",
+  "required": ["pid", "timestamp", "allow", "reason", "checks"],
+  "properties": {
+    "pid": {"type": "string"},
+    "timestamp": {"type": "number", "minimum": 0},
+    "allow": {"type": "boolean"},
+    "reason": {"type": "string"},
+    "checks": {
+      "type": "object",
+      "required": ["dolphin", "witness", "auditor", "lawyer"],
+      "properties": {
+        "dolphin": {"type": "boolean"},
+        "witness": {"type": "boolean"},
+        "auditor": {"type": "boolean"},
+        "lawyer": {"type": "boolean"}
+      }
+    },
+    "details": {
+      "type": "object",
+      "properties": {
+        "dolphin_reason": {"type": "string"},
+        "witness_divergence_bps": {"type": "number"},
+        "auditor_reports": {"type": "array"},
+        "lawyer_verdict": {"type": "string"}
+      }
+    }
+  },
+  "additionalProperties": false
+}

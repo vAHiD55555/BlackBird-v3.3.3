@@ -1,0 +1,21 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Config Changes",
+  "type": "object",
+  "required": ["change_id", "timestamp", "key", "old_value", "new_value", "requested_by", "status"],
+  "properties": {
+    "change_id": {"type": "string"},
+    "timestamp": {"type": "number", "minimum": 0},
+    "key": {"type": "string"},
+    "old_value": {"type": "string"},
+    "new_value": {"type": "string"},
+    "requested_by": {"type": "string"},
+    "reason": {"type": "string"},
+    "status": {"type": "string", "enum": ["pending", "approved", "rejected", "applied", "failed", "ignored"]},
+    "risk_level": {"type": "string", "enum": ["low", "medium", "high", "critical"]},
+    "requires_restart": {"type": "boolean"},
+    "applied_at": {"type": ["number", "null"]},
+    "validation_errors": {"type": "array", "items": {"type": "string"}}
+  },
+  "additionalProperties": false
+}
