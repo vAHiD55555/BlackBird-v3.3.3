@@ -13,7 +13,7 @@
   POST /api/control     → halt/resume (فقط admin)
   GET  /ops/status      → (admin)
 
-امنیت: default-deny، کوکی HttpOnly + SameSite=Strict، بررسی هم‌مبدأ بودن،
+امنیت: default-deny، کوکی HttpOnly + SameSite=Lax، بررسی هم‌مبدأ بودن،
 سقف بدنه، هدرهای امنیتی، مسیر ایستا با resolve امن، قفل سراسری وضعیت.
 """
 
@@ -53,7 +53,7 @@ COOKIE_NAME = "bb_session"
 MAX_BODY = 64 * 1024
 # نسخهٔ دارایی‌های استاتیک؛ با هر تغییر CSS/JS یکی بالا برود تا کش مرورگر
 # بلافاصله کنار برود (به‌همراه Cache-Control: no-cache برای بازاعتبارسنجی).
-ASSET_VERSION = "3.1.3"
+ASSET_VERSION = "3.3.4"
 # عکس بازار برای همهٔ صفحه‌ها مشترک است تا برچسب «آخرین به‌روزرسانی»
 # در داشبورد و راهنما یک عدد باشد، نه زمان هر درخواست.
 DATA_TTL_SEC = 10.0

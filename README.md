@@ -82,7 +82,7 @@ export BLACKBIRD_OWNER_EMAIL="owner@blackbird.ir"
 
 - تأیید توکن ID گوگل با **RS256** و پیاده‌سازی خالص پایتون؛ در نبود کلید یا
   خطای شبکه، احراز هویت **fail-closed** شکست می‌خورد.
-- نشست در کوکی `HttpOnly` + `SameSite=Strict`؛ هیچ توکنی در `localStorage` نیست.
+- نشست در کوکی `HttpOnly` + `SameSite=Lax`؛ هیچ توکنی در `localStorage` نیست.
 - APIها **default-deny** هستند؛ فقط `/healthz`، `/api/public/status`،
   `/api/session`، `/api/auth/google` و فایل‌های ایستا عمومی‌اند.
 - درخواست‌های تغییردهنده باید هم‌مبدأ باشند؛ بدنه حداکثر ۶۴KB.
