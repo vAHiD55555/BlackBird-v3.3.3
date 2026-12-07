@@ -1,0 +1,28 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Core Alpha Proposal",
+  "type": "object",
+  "required": ["pid", "timestamp", "proposal", "equity", "mark"],
+  "properties": {
+    "pid": {"type": "string", "pattern": "^prop-\\d+-[a-f0-9]{6}$"},
+    "timestamp": {"type": "number", "minimum": 0},
+    "proposal": {
+      "type": "object",
+      "required": ["scout", "side", "symbol", "entry", "stop", "target", "rationale", "confidence"],
+      "properties": {
+        "scout": {"type": "string"},
+        "side": {"type": "string", "enum": ["BUY", "SELL"]},
+        "symbol": {"type": "string"},
+        "entry": {"type": "number", "minimum": 0},
+        "stop": {"type": "number", "minimum": 0},
+        "target": {"type": "number", "minimum": 0},
+        "rationale": {"type": "string", "minLength": 1},
+        "confidence": {"type": "number", "minimum": 0, "maximum": 1}
+      }
+    },
+    "equity": {"type": "number", "minimum": 0},
+    "mark": {"type": "number", "minimum": 0},
+    "strategy_id": {"type": ["string", "null"]}
+  },
+  "additionalProperties": false
+}

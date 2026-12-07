@@ -1,0 +1,224 @@
+version: '3.8'
+
+services:
+  # ============================================================
+  #  Infrastructure
+  # ============================================================
+  redis:
+    image: redis:7-alpine
+    command: redis-server --appendonly yes --maxmemory 256mb --maxmemory-policy allkeys-lru
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+    networks:
+      - blackbird_net
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+        reservations:
+          memory: 128M
+
+  # ============================================================
+  #  Core Alpha — Body (Trading Execution)
+  # ============================================================
+  alpha:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    command: python -m blackbird.cores.core_alpha distributed
+    environment:
+      - BLACKBIRD_MODE=paper
+      - BLACKBIRD_FEED=auto
+      - BLACKBIRD_BROKER=auto
+      - BLACKBIRD_REDIS_URL=redis://redis:6379/0
+      - BLACKBIRD_VAR_DIR=/app/var
+      - PYTHONUNBUFFERED=1
+    volumes:
+      - blackbird_var:/app/var
+      - blackbird_reports:/app/reports
+    depends_on:
+      redis:
+        condition: service_healthy
+    networks:
+      - blackbird_net
+    deploy:
+      resources:
+        limits:
+          memory: 1G
+        reservations:
+          memory: 256M
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import redis; r=redis.Redis(host='redis'); r.ping(); print('OK')"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+
+  # ============================================================
+  #  Core Beta — Mind (Decision Making)
+  # ============================================================
+  beta:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    command: python -m blackbird.cores.core_beta distributed
+    environment:
+      - BLACKBIRD_MODE=paper
+      - BLACKBIRD_FEED=auto
+      - BLACKBIRD_REDIS_URL=redis://redis:6379/0
+      - BLACKBIRD_VAR_DIR=/app/var
+      - PYTHONUNBUFFERED=1
+    volumes:
+      - blackbird_var:/app/var
+      - blackbird_reports:/app/reports
+    depends_on:
+      redis:
+        condition: service_healthy
+    networks:
+      - blackbird_net
+    deploy:
+      resources:
+        limits:
+          memory: 1G
+        reservations:
+          memory: 256M
+    restart: unless-stopped
+
+  # ============================================================
+  #  Core Gamma — Immune (Safety & Veto)
+  # ============================================================
+  gamma:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    command: python -m blackbird.cores.core_gamma distributed
+    environment:
+      - BLACKBIRD_MODE=paper
+      - BLACKBIRD_FEED=auto
+      - BLACKBIRD_REDIS_URL=redis://redis:6379/0
+      - BLACKBIRD_VAR_DIR=/app/var
+      - PYTHONUNBUFFERED=1
+    volumes:
+      - blackbird_var:/app/var
+      - blackbird_reports:/app/reports
+    depends_on:
+      redis:
+        condition: service_healthy
+    networks:
+      - blackbird_net
+    deploy:
+      resources:
+        limits:
+          memory: 1G
+        reservations:
+          memory: 256M
+    restart: unless-stopped
+
+  # ============================================================
+  #  Supervisor — Orchestration & Daily Loop
+  # ============================================================
+  supervisor:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    command: python -m blackbird.cores.supervisor distributed
+    environment:
+      - BLACKBIRD_MODE=paper
+      - BLACKBIRD_FEED=auto
+      - BLACKBIRD_REDIS_URL=redis://redis:6379/0
+      - BLACKBIRD_VAR_DIR=/app/var
+      - PYTHONUNBUFFERED=1
+    volumes:
+      - blackbird_var:/app/var
+      - blackbird_reports:/app/reports
+    depends_on:
+      redis:
+        condition: service_healthy
+      alpha:
+        condition: service_started
+      beta:
+        condition: service_started
+      gamma:
+        condition: service_started
+    networks:
+      - blackbird_net
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+        reservations:
+          memory: 128M
+    restart: unless-stopped
+
+  # ============================================================
+  #  Dashboard — API Gateway (Read-only, Auth)
+  # ============================================================
+  dashboard:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    command: python -m blackbird.server serve
+    environment:
+      - BLACKBIRD_MODE=paper
+      - BLACKBIRD_FEED=auto
+      - BLACKBIRD_REDIS_URL=redis://redis:6379/0
+      - BLACKBIRD_VAR_DIR=/app/var
+      - PORT=20089
+      - HOST=0.0.0.0
+      - PYTHONUNBUFFERED=1
+    volumes:
+      - blackbird_var:/app/var
+      - blackbird_reports:/app/reports
+    ports:
+      - "20089:20089"
+    depends_on:
+      redis:
+        condition: service_healthy
+      supervisor:
+        condition: service_started
+    networks:
+      - blackbird_net
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+        reservations:
+          memory: 128M
+    restart: unless-stopped
+
+  # ============================================================
+  #  Optional: Ollama for Local AI
+  # ============================================================
+  ollama:
+    image: ollama/ollama:latest
+    volumes:
+      - ollama_data:/root/.ollama
+    environment:
+      - OLLAMA_HOST=0.0.0.0
+    networks:
+      - blackbird_net
+    deploy:
+      resources:
+        limits:
+          memory: 4G
+        reservations:
+          memory: 2G
+    profiles:
+      - ai
+    restart: unless-stopped
+
+networks:
+  blackbird_net:
+    driver: bridge
+
+volumes:
+  redis_data:
+  blackbird_var:
+  blackbird_reports:
+  ollama_data:

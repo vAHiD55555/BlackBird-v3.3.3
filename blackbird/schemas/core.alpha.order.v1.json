@@ -1,0 +1,25 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Core Alpha Order",
+  "type": "object",
+  "required": ["pid", "timestamp", "order", "risk_multiplier", "overlay_multiplier"],
+  "properties": {
+    "pid": {"type": "string"},
+    "timestamp": {"type": "number", "minimum": 0},
+    "order": {
+      "type": "object",
+      "required": ["symbol", "side", "quantity", "price", "maker"],
+      "properties": {
+        "symbol": {"type": "string"},
+        "side": {"type": "string", "enum": ["BUY", "SELL"]},
+        "quantity": {"type": "number", "minimum": 0},
+        "price": {"type": "number", "minimum": 0},
+        "maker": {"type": "boolean"}
+      }
+    },
+    "risk_multiplier": {"type": "number", "minimum": 0, "maximum": 2},
+    "overlay_multiplier": {"type": "number", "minimum": 0, "maximum": 1},
+    "strategy_id": {"type": ["string", "null"]}
+  },
+  "additionalProperties": false
+}

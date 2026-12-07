@@ -1,0 +1,28 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Core Beta Verdict",
+  "type": "object",
+  "required": ["pid", "timestamp", "approved", "risk_multiplier", "reason"],
+  "properties": {
+    "pid": {"type": "string"},
+    "timestamp": {"type": "number", "minimum": 0},
+    "approved": {"type": "boolean"},
+    "risk_multiplier": {"type": "number", "minimum": 0, "maximum": 2},
+    "reason": {"type": "string"},
+    "council_votes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["voter", "bias", "verdict", "note"],
+        "properties": {
+          "voter": {"type": "string"},
+          "bias": {"type": "string", "enum": ["AGGRESSIVE", "CONSERVATIVE", "TECHNICAL", "DEVIL", "QUANT"]},
+          "verdict": {"type": "string", "enum": ["APPROVE", "REJECT", "ABSTAIN"]},
+          "note": {"type": "string"}
+        }
+      }
+    },
+    "jev_note": {"type": "string"}
+  },
+  "additionalProperties": false
+}

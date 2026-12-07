@@ -1,1 +1,32 @@
-# BlackBird — وابستگی خارجی ندارد (فقط standard library).
+# BlackBird v3.4 — Constitutional Architecture
+# Core: فقط standard library (بدون Redis برای محیط‌های بدون شبکه)
+# Optional: برای معماری توزیع‌شده (Message Bus, StateStore, AI Gateway)
+
+# ============================================================
+#  توزیع‌شده (Distributed) — اختیاری
+# ============================================================
+redis>=5.0.0              # Redis Streams Message Bus
+jsonschema>=4.20.0        # Schema validation
+aiohttp>=3.9.0            # HTTP client برای AI providers
+aioredis>=2.0.0           # Legacy alias (اختیاری)
+
+# ============================================================
+#  AI Providers (اختیاری - فقط اگر AI فعال باشد)
+# ============================================================
+# ollama                  # لوکال (اختیاری)
+# openai>=1.0.0           # پولی (اختیاری)
+# anthropic>=0.25.0       # پولی (اختیاری)
+# google-generativeai     # Gemini (اختیاری)
+
+# ============================================================
+#  توسعه و تست
+# ============================================================
+pytest>=7.4.0
+pytest-asyncio>=0.21.0
+pytest-cov>=4.1.0
+
+# ============================================================
+#  نکته: برای اجرای Core Alpha/Beta/Gamma در حالت standalone
+#  بدون Redis، از --mode standalone استفاده کنید که از
+#  in-memory message bus و file-based state store استفاده می‌کند.
+# ============================================================
