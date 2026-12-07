@@ -185,11 +185,27 @@ class AutoFeed:
         return self._synthetic.candles(symbol, interval, limit)
 
     def market(self, symbol: str) -> MarketData:
-        price = self.ticker(symbol)
-        rows = self.candles(symbol, "5", 20)
-        closes = [c.close for c in rows] or [price]
-        vwap = sum(closes) / len(closes)
-        dev = (price - vwap) / max(1e-9, vwap)
-        trend = "up" if dev > 0.0015 else ("down" if dev < -0.0015 else "range")
-        return MarketData(symbol=symbol, price=round(price, 2),
-                          vwap=round(vwap, 2), trend=trend, timestamp=time.time())
+        # Never combine a ticker from one exchange with candles from another.
+        providers = list(self._chain)
+        if self._synthetic not in providers:
+            providers.append(self._synthetic)
+        last_error = None
+        for provider in providers:
+            try:
+                price = float(with_retries(lambda p=provider: p.ticker(symbol), attempts=2))
+                rows = with_retries(lambda p=provider: p.candles(symbol, "5", 20), attempts=2)
+                if price <= 0 or not rows:
+                    raise LiveError(f"{provider.name}: incomplete market snapshot")
+                closes = [float(c.close) for c in rows]
+                if not closes or any(v <= 0 for v in closes):
+                    raise LiveError(f"{provider.name}: invalid candle data")
+                vwap = sum(closes) / len(closes)
+                dev = (price - vwap) / max(1e-9, vwap)
+                trend = "up" if dev > 0.0015 else ("down" if dev < -0.0015 else "range")
+                self.active = provider.name
+                return MarketData(symbol=symbol, price=round(price, 2),
+                                  vwap=round(vwap, 2), trend=trend, timestamp=time.time())
+            except Exception as exc:
+                last_error = exc
+                continue
+        raise LiveError(f"no coherent market snapshot available: {type(last_error).__name__}")

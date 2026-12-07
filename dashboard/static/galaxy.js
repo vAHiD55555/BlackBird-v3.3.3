@@ -206,7 +206,24 @@
     }).then(function (res) {
       return res.json().catch(function () { return {}; }).then(function (data) {
         if (res.ok && data.ok) {
-          window.location.assign(data.redirect || "/dashboard");
+          // Confirm that the browser accepted the HttpOnly session cookie before
+          // leaving the login page; otherwise the next page would immediately
+          // redirect the user back here and look like a failed Google login.
+          fetch("/api/session", {
+            cache: "no-store",
+            credentials: "same-origin",
+            headers: { "Accept": "application/json" }
+          }).then(function (check) {
+            return check.json().catch(function () { return {}; });
+          }).then(function (session) {
+            if (session && session.authenticated) {
+              window.location.assign(data.redirect || "/dashboard");
+              return;
+            }
+            showNote("گوگل هویت شما را تأیید کرد، اما نشست سایت در مرورگر ذخیره نشد. صفحه را تازه کنید؛ اگر مشکل ادامه داشت، دامنه و HTTPS میزبان بررسی شود.");
+          }).catch(function () {
+            showNote("ورود گوگل تأیید شد، اما بررسی نشست سایت ناموفق بود. اتصال را بررسی و دوباره تلاش کنید.");
+          });
           return;
         }
         showNote(data.error || "ورود ناموفق بود. دوباره تلاش کنید.");
