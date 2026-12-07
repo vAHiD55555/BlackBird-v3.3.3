@@ -572,7 +572,9 @@ class Handler(BaseHTTPRequestHandler):
         email = self._access_email()
         if not email:
             return token
-        role = ACCESS.role_for(email) or Role.ADMIN
+        # نقش پیش‌فرض کمترین دسترسی است؛ ارتقاء به admin صریحاً از
+        # GOOGLE_AUTHORIZED_EMAILS یا BLACKBIRD_OWNER_EMAIL می‌آید، نه پیش‌فرض.
+        role = ACCESS.role_for(email) or Role.USER
         sess = ACCESS.create_session(
             email, email.split("@")[0], "", "cf-access:" + email, role,
             ip=self._client_ip(), user_agent=self.headers.get("User-Agent", ""),
@@ -990,14 +992,20 @@ class Handler(BaseHTTPRequestHandler):
             return
 
         if path == "/api/series":
+            # فقط مدیر سیستم: اجرای زنجیرهٔ چرخه‌ها منحصربه‌فرد و پرهزینه است
+            # و در دسترس همه می‌تواند ابزار توقف سرویس باشد.
+            if not session.has_role(Role.ADMIN):
+                self._json({"ok": False, "error": "این عملیات فقط برای مدیر سیستم است"}, 403)
+                return
             q = parse_qs(parsed.query)
             try:
-                n = min(50, max(1, int(q.get("n", [str(body.get("n", 12))])[0])))
+                n = min(12, max(1, int(q.get("n", [str(body.get("n", 12))])[0])))
             except (ValueError, TypeError):
                 n = 12
             with LOCK:
-                bird = BlackBird(Account(CFG.balance, CFG.balance, CFG.balance))
+                bird = STATE["bird"]
                 hub = STATE["hub"]
+                last = None
                 for _ in range(n):
                     d = hub.snapshot()
                     last = bird.run_cycle(d)
@@ -1006,7 +1014,6 @@ class Handler(BaseHTTPRequestHandler):
                         correct = ((nxt.price > d.price) if last.proposal.side == Side.BUY
                                    else (nxt.price < d.price))
                         bird.record_outcome(last.proposal.scout, correct=correct)
-                STATE["bird"] = bird
                 STATE["last"] = last
             overview = build_overview(session)
             overview["series"] = {"steps": n}
@@ -1066,6 +1073,10 @@ class Handler(BaseHTTPRequestHandler):
             self._json({"ok": True, "result": out})
             return
         if path == "/api/media/ingest":
+            # تغذیهٔ منبع خبری تغییر می‌دهد؛ فقط مدیر سیستم
+            if not session.has_role(Role.ADMIN):
+                self._json({"ok": False, "error": "این عملیات فقط برای مدیر سیستم است"}, 403)
+                return
             item = MEDIA.ingest(str(body.get("source_id") or ""),
                                 str(body.get("title") or "")[:200],
                                 str(body.get("text") or "")[:2000],
