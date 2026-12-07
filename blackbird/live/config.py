@@ -102,9 +102,16 @@ class LiveConfig:
     # ---------- ساخت ----------
     @classmethod
     def from_env(cls, config_path: str | Path | None = None) -> "LiveConfig":
+        # Anchor relative paths to the application root so state always lives
+        # under the app directory (BotKeep persistent storage), not the cwd.
+        _app_root = Path(__file__).resolve().parent.parent.parent
         cp = Path(config_path) if config_path is not None else Path(_env("CONFIG_PATH", "config.json"))
+        if not cp.is_absolute():
+            cp = _app_root / cp
         json_data = _load_json(cp)
         var = Path(_env("VAR_DIR", "var"))
+        if not var.is_absolute():
+            var = _app_root / var
 
         def env_or_json(key: str, default):
             # متغیر محیطی برنده است؛ اگر نبود، از config.json می‌خواند؛ اگر نبود، پیش‌فرض.

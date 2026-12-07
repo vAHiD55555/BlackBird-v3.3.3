@@ -47,6 +47,8 @@ INGEST_URL = cfg("INGEST_URL", "http://127.0.0.1:20089/ingest")
 INGEST_SECRET = cfg("INGEST_SECRET", "")
 CYCLE_SECONDS = max(15, int(cfg("ENGINE_CYCLE_SECONDS", "60")))
 STATUS_PATH = Path(cfg("ENGINE_STATUS_PATH", str(HERE / "var" / "engine_status.json")))
+if not STATUS_PATH.is_absolute():
+    STATUS_PATH = HERE / STATUS_PATH
 
 
 def _log(msg: str) -> None:
@@ -203,12 +205,15 @@ def cycle(cfg_obj: LiveConfig, feed) -> dict:
         error = error or traceback.format_exc(limit=3)
         snap = {"source": "engine", "ts": time.time(), "kill_switch": True}
     verdict = {}
-    try:
-        verdict = post(snap)
-    except urllib.error.HTTPError as exc:
-        error = f"ingest {exc.code}"
-    except Exception as exc:  # noqa: BLE001
-        error = f"ingest {type(exc).__name__}: {exc}"
+    # In BotKeep single-process mode there is no separate gate to ingest into;
+    # the engine writes its own state files instead.
+    if os.environ.get("BOTKEEP_MODE") != "1":
+        try:
+            verdict = post(snap)
+        except urllib.error.HTTPError as exc:
+            error = f"ingest {exc.code}"
+        except Exception as exc:  # noqa: BLE001
+            error = f"ingest {type(exc).__name__}: {exc}"
     record = {"at": time.strftime("%Y-%m-%d %H:%M:%S"), "seconds": round(time.time() - t0, 2),
               "executed": bool(result and result.get("executed")),
               "worst": verdict.get("worst"), "snapshot": snap, "error": error.strip()}
