@@ -74,8 +74,14 @@ class Gate:
     def __init__(self, secret: str | None = None, ttl: int = DEFAULT_TTL):
         secret = secret or os.environ.get("GATE_SECRET") or ""
         if not secret:
-            # راز پایدار تا وقتی محیط تنظیم نشده: از نام میزبان و عبارت ساخته می‌شود
-            secret = "buffy-gate:" + normalize(" ".join(sorted(phrases())))
+            # fail-closed: راز پیش‌فرضِ ساخته‌شده از عبارات ثابت قابل حدس است؛
+            # در نبود GATE_SECRET امضای توکن صادره نمی‌شود و در باز نمی‌ماند.
+            import sys
+            sys.stderr.write(
+                "[gate] هشدار: GATE_SECRET تنظیم نشده است؛ دروازهٔ بافی در حالت "
+                "بسته می‌ماند و هیچ ورودی پذیرفته نمی‌شود.\n"
+            )
+            secret = ""
         self.secret = secret.encode("utf-8")
         self.ttl = ttl
         self.attempts = Throttle()
@@ -86,13 +92,20 @@ class Gate:
 
     # ---------- توکن ----------
     def _sign(self, payload: str) -> str:
+        if not self.secret:
+            # بدون راز پیکربندی‌شده، هیچ توکن معتبری صادر نمی‌شود (fail-closed)
+            return ""
         return hmac.new(self.secret, payload.encode("utf-8"), hashlib.sha256).hexdigest()[:32]
 
     def issue(self, now: float | None = None) -> str:
+        if not self.secret:
+            return ""
         ts = str(int(now if now is not None else time.time()))
         return f"{ts}.{self._sign(ts)}"
 
     def verify(self, token: str | None, now: float | None = None) -> bool:
+        if not self.secret:
+            return False
         if not token or "." not in token:
             return False
         ts, sig = token.rsplit(".", 1)

@@ -14,26 +14,26 @@
 }
 
 :root {
-  --bg: #fbfbfd;
+  --bg: #f7f8fa;
   --surface: #ffffff;
-  --surface-2: #f5f5f7;
-  --surface-3: #ececf0;
-  --ink: #1d1d1f;
-  --ink-2: #424245;
-  --muted: #6e6e73;
-  --muted-2: #86868b;
-  --hairline: #d2d2d7;
-  --hairline-soft: #e8e8ed;
+  --surface-2: #f2f4f7;
+  --surface-3: #e9ecf1;
+  --ink: #101828;
+  --ink-2: #344054;
+  --muted: #667085;
+  --muted-2: #98a2b3;
+  --hairline: #d0d5dd;
+  --hairline-soft: #e4e7ec;
 
-  --blue: #0071e3;
-  --blue-hover: #0077ed;
-  --blue-soft: #e8f1fd;
-  --green: #1d7f43;
-  --green-soft: #e7f5ec;
-  --amber: #9a5b00;
-  --amber-soft: #fdf3e2;
-  --red: #c8102e;
-  --red-soft: #fdecef;
+  --blue: #1849a9;
+  --blue-hover: #1f5ecc;
+  --blue-soft: #eaf0fb;
+  --green: #067647;
+  --green-soft: #e6f4ee;
+  --amber: #b54708;
+  --amber-soft: #fdf1e2;
+  --red: #b42318;
+  --red-soft: #fdebe9;
 
   --callout-blue-ink: #0b4a8f;
   --callout-amber-ink: #6d4200;
@@ -73,26 +73,26 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     color-scheme: dark;
-    --bg: #0a0a0d;
-    --surface: #141419;
-    --surface-2: #1b1b22;
-    --surface-3: #25252d;
-    --ink: #f5f5f7;
-    --ink-2: #c7c7cc;
-    --muted: #9d9da3;
-    --muted-2: #84848a;
-    --hairline: #34343d;
-    --hairline-soft: #26262e;
+    --bg: #080b12;
+    --surface: rgba(20, 26, 38, 0.72);
+    --surface-2: rgba(28, 35, 50, 0.66);
+    --surface-3: rgba(38, 47, 66, 0.6);
+    --ink: #f2f5fa;
+    --ink-2: #c8d1e0;
+    --muted: #8e9ab0;
+    --muted-2: #64708a;
+    --hairline: rgba(146, 162, 192, 0.22);
+    --hairline-soft: rgba(146, 162, 192, 0.13);
 
-    --blue: #0a84ff;
-    --blue-hover: #3f9cff;
-    --blue-soft: #10243a;
-    --green: #32d74b;
-    --green-soft: #10251a;
-    --amber: #ffd60a;
-    --amber-soft: #2a2410;
-    --red: #ff453a;
-    --red-soft: #2c1518;
+    --blue: #6ea8fe;
+    --blue-hover: #8fbaff;
+    --blue-soft: rgba(110, 168, 254, 0.14);
+    --green: #4ade80;
+    --green-soft: rgba(74, 222, 128, 0.13);
+    --amber: #fbbf24;
+    --amber-soft: rgba(251, 191, 36, 0.12);
+    --red: #f87171;
+    --red-soft: rgba(248, 113, 113, 0.13);
 
     --callout-blue-ink: #a6d2ff;
     --callout-amber-ink: #ffd479;
@@ -116,26 +116,26 @@
 
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --bg: #0a0a0d;
-  --surface: #141419;
-  --surface-2: #1b1b22;
-  --surface-3: #25252d;
-  --ink: #f5f5f7;
-  --ink-2: #c7c7cc;
-  --muted: #9d9da3;
-  --muted-2: #84848a;
-  --hairline: #34343d;
-  --hairline-soft: #26262e;
+  --bg: #080b12;
+  --surface: rgba(20, 26, 38, 0.72);
+  --surface-2: rgba(28, 35, 50, 0.66);
+  --surface-3: rgba(38, 47, 66, 0.6);
+  --ink: #f2f5fa;
+  --ink-2: #c8d1e0;
+  --muted: #8e9ab0;
+  --muted-2: #64708a;
+  --hairline: rgba(146, 162, 192, 0.22);
+  --hairline-soft: rgba(146, 162, 192, 0.13);
 
-  --blue: #0a84ff;
-  --blue-hover: #3f9cff;
-  --blue-soft: #10243a;
-  --green: #32d74b;
-  --green-soft: #10251a;
-  --amber: #ffd60a;
-  --amber-soft: #2a2410;
-  --red: #ff453a;
-  --red-soft: #2c1518;
+  --blue: #6ea8fe;
+  --blue-hover: #8fbaff;
+  --blue-soft: rgba(110, 168, 254, 0.14);
+  --green: #4ade80;
+  --green-soft: rgba(74, 222, 128, 0.13);
+  --amber: #fbbf24;
+  --amber-soft: rgba(251, 191, 36, 0.12);
+  --red: #f87171;
+  --red-soft: rgba(248, 113, 113, 0.13);
 
   --callout-blue-ink: #a6d2ff;
   --callout-amber-ink: #ffd479;
@@ -900,3 +900,182 @@ details.acc .acc-body { padding: 0 20px 22px; display: grid; gap: 14px; font-siz
 #galaxy{inset:0 0 auto 0;height:56vh}
 .demo-center{margin-top:4vh}
 .demo-vignette{background:radial-gradient(120% 90% at 50% 30%, rgba(5,7,12,0) 42%, rgba(5,7,12,0.72) 100%)}
+
+
+/* ==========================================================================
+   SV Layer — بازطراحی چندلایه: پس‌زمینهٔ محیطی، سطوح شیشه‌ای، عمق نرم
+   ========================================================================== */
+
+:root {
+  --ambient-1: rgba(24, 73, 169, 0.07);
+  --ambient-2: rgba(6, 118, 71, 0.055);
+  --ambient-3: rgba(180, 35, 24, 0.04);
+  --glass-blur: saturate(170%) blur(26px);
+  --lift: 0 1px 2px rgba(16, 24, 40, 0.04), 0 4px 14px -4px rgba(16, 24, 40, 0.06);
+  --ease-out-soft: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --ambient-1: rgba(110, 168, 254, 0.09);
+    --ambient-2: rgba(74, 222, 128, 0.06);
+    --ambient-3: rgba(248, 113, 113, 0.05);
+  }
+}
+:root[data-theme="dark"] {
+  --ambient-1: rgba(110, 168, 254, 0.09);
+  --ambient-2: rgba(74, 222, 128, 0.06);
+  --ambient-3: rgba(248, 113, 113, 0.05);
+}
+
+/* --- پس‌زمینهٔ محیطی ثابت (سه لایهٔ نوری) --- */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background:
+    radial-gradient(52% 44% at 82% -8%, var(--ambient-1) 0%, transparent 70%),
+    radial-gradient(44% 40% at 4% 38%, var(--ambient-2) 0%, transparent 68%),
+    radial-gradient(40% 36% at 62% 108%, var(--ambient-3) 0%, transparent 66%);
+  pointer-events: none;
+}
+
+/* --- سطوح شیشه‌ای (روشن: مات ملایم؛ تیره: نیم‌شفاف واقعی) --- */
+.card,
+.kpi,
+.hero,
+.drawer,
+.user-card {
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .card,
+  :root:not([data-theme="light"]) .kpi,
+  :root:not([data-theme="light"]) .hero,
+  :root:not([data-theme="light"]) .drawer,
+  :root:not([data-theme="light"]) .user-card {
+    box-shadow: var(--shadow-1), inset 0 0 0 1px var(--hairline-soft);
+  }
+}
+
+/* --- ورود نرم بخش‌ها: هر کارت با تأخیر پلکانی --- */
+@media (prefers-reduced-motion: no-preference) {
+  .section { animation: section-in 0.7s var(--ease-out-soft) both; }
+  .section:nth-of-type(2) { animation-delay: 0.06s; }
+  .section:nth-of-type(3) { animation-delay: 0.1s; }
+  .section:nth-of-type(4) { animation-delay: 0.14s; }
+  .card, .kpi { animation: card-in 0.6s var(--ease-out-soft) both; }
+  .grid-kpi .kpi:nth-child(1) { animation-delay: 0.05s; }
+  .grid-kpi .kpi:nth-child(2) { animation-delay: 0.11s; }
+  .grid-kpi .kpi:nth-child(3) { animation-delay: 0.17s; }
+  .grid-kpi .kpi:nth-child(4) { animation-delay: 0.23s; }
+  @keyframes section-in {
+    from { opacity: 0; transform: translateY(14px); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes card-in {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: none; }
+  }
+}
+
+/* --- ناوبری دومرحله‌ای: زیرنویس‌های شناور روی لینک‌های نوار کناری --- */
+.rail-link { position: relative; }
+.rail-link::after {
+  content: "";
+  position: absolute;
+  inset-inline-start: 12px;
+  bottom: 4px;
+  width: 0;
+  height: 2px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--blue), transparent);
+  opacity: 0;
+  transition: width 0.45s var(--ease-out-soft), opacity 0.45s var(--ease-out-soft);
+}
+.rail-link:hover::after { width: calc(100% - 24px); opacity: 0.55; }
+.rail-link[aria-current="page"]::after { width: calc(100% - 24px); opacity: 0.9; }
+
+/* --- کارت‌ها: عمق لایه‌ای ظریف هنگام اشاره --- */
+@media (hover: hover) {
+  .card-hover:hover { transform: translateY(-3px); box-shadow: var(--shadow-2), inset 0 0 0 1px var(--hairline-soft); }
+  .card-hover { will-change: transform; }
+}
+
+/* --- هیرو: عمق بیشتر + حلقهٔ نوری --- */
+.hero { isolation: isolate; }
+.hero::after {
+  content: "";
+  position: absolute;
+  inset-inline-end: -140px;
+  top: -140px;
+  width: 380px;
+  height: 380px;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--ambient-1) 0%, transparent 65%);
+  z-index: -1;
+  animation: hero-orbit 26s linear infinite alternate;
+}
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes hero-orbit {
+    from { transform: translate(0, 0) scale(1); }
+    to { transform: translate(-34px, 26px) scale(1.12); }
+  }
+}
+
+/* --- فیلهای سنجه: گرادیان نرم و انتقال طولانی‌تر --- */
+.meter-fill {
+  background: linear-gradient(90deg, var(--green), color-mix(in srgb, var(--green) 55%, var(--blue)));
+  transition: width 0.9s var(--ease-out-soft);
+}
+
+/* --- تیترها: کشش حروف دیسپلی --- */
+.display, .h1 { letter-spacing: -0.022em; }
+
+/* --- نوار فرمان: باریک‌تر و شیشه‌ای‌تر --- */
+.command {
+  padding-block: 12px 10px;
+  background: color-mix(in srgb, var(--bg) 72%, transparent);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+}
+.command.is-stuck {
+  border-bottom-color: var(--hairline-soft);
+  background: color-mix(in srgb, var(--bg) 86%, transparent);
+}
+
+/* --- کشو: ورود نرم‌تر --- */
+.drawer { transition: transform 0.44s var(--ease-out-soft), opacity 0.3s ease; }
+
+/* --- جدول: هدینگ چسبان نرم --- */
+.table-wrap .data th {
+  position: sticky;
+  top: 0;
+  background: var(--surface-2);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  z-index: 1;
+}
+
+/* --- statusbar: شناور و شیشه‌ای --- */
+.statusbar {
+  position: fixed;
+  margin-top: 0;
+  padding-top: 8px;
+  border-top: 0;
+  inset-inline: clamp(18px, 3.2vw, 44px);
+  bottom: 14px;
+  z-index: 15;
+  padding: 8px 16px;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--surface) 78%, transparent);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  box-shadow: var(--lift), inset 0 0 0 1px var(--hairline-soft);
+}
+
+/* جای خالی زیر نوار وضعیت شناور */
+.main { padding-bottom: 128px; }
