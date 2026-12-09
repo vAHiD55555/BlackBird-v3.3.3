@@ -32,6 +32,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
+from . import openmind_api
 from .lifecycle import BlackBird
 from .live.bank import StrategyBank
 from .live.config import LiveConfig
@@ -47,13 +48,14 @@ PAGES = {
     "app": DASH / "index.html",
     "guide": DASH / "guide.html",
     "demo": DASH / "demo.html",
+    "openmind": DASH / "openmind.html",
 }
 
 COOKIE_NAME = "bb_session"
 MAX_BODY = 64 * 1024
 # نسخهٔ دارایی‌های استاتیک؛ با هر تغییر CSS/JS یکی بالا برود تا کش مرورگر
 # بلافاصله کنار برود (به‌همراه Cache-Control: no-cache برای بازاعتبارسنجی).
-ASSET_VERSION = "3.2.0"
+ASSET_VERSION = "3.2.1"
 # عکس بازار برای همهٔ صفحه‌ها مشترک است تا برچسب «آخرین به‌روزرسانی»
 # در داشبورد و راهنما یک عدد باشد، نه زمان هر درخواست.
 DATA_TTL_SEC = 10.0
@@ -759,6 +761,12 @@ class Handler(BaseHTTPRequestHandler):
                 return
             self._html(PAGES["guide"])
             return
+        if path == "/openmind":
+            if not session:
+                self._redirect("/")
+                return
+            self._html(PAGES["openmind"])
+            return
         if path == "/favicon.ico":
             icon = STATIC_DIR / "logo.svg"
             if icon.is_file():
@@ -893,6 +901,11 @@ class Handler(BaseHTTPRequestHandler):
                 self._json({"ok": False, "error": "فقط برای مدیر سیستم"}, 403)
                 return
             self._json(ACCESS.snapshot())
+            return
+        if path == "/api/openmind":
+            with LOCK:
+                account = getattr(STATE["bird"], "account", None)
+                self._json(openmind_api.panel(CFG, account))
             return
 
         self._json({"ok": False, "error": "مسیر یافت نشد"}, 404)
@@ -1188,6 +1201,45 @@ class Handler(BaseHTTPRequestHandler):
             return
         if path == "/api/notify/test":
             self._json(TELEGRAM.test())
+            return
+
+        # ---------- Open Mind ----------
+        if path == "/api/openmind/dryrun":
+            self._json(openmind_api.dryrun(body.get("overrides"), session.email))
+            return
+        if path == "/api/openmind/propose":
+            if not session.has_role(Role.ADMIN):
+                self._json({"ok": False, "error": "تغییر قانون فقط با نقش مدیر"}, 403)
+                return
+            self._json(openmind_api.propose(body.get("overrides"), session.email,
+                                            str(body.get("summary") or "")))
+            return
+        if path == "/api/openmind/proofs":
+            self._json(openmind_api.proofs())
+            return
+        if path == "/api/openmind/enable":
+            if not session.has_role(Role.ADMIN):
+                self._json({"ok": False, "error": "فعال‌سازی فقط با نقش مدیر"}, 403)
+                return
+            self._json(openmind_api.enable(session.email))
+            return
+        if path == "/api/openmind/disable":
+            if not session.has_role(Role.ADMIN):
+                self._json({"ok": False, "error": "غیرفعال‌سازی فقط با نقش مدیر"}, 403)
+                return
+            self._json(openmind_api.disable(session.email))
+            return
+        if path == "/api/openmind/rollback":
+            if not session.has_role(Role.ADMIN):
+                self._json({"ok": False, "error": "بازگشت نسخه فقط با نقش مدیر"}, 403)
+                return
+            try:
+                version = int(body.get("version"))
+            except (TypeError, ValueError):
+                self._json({"ok": False, "error": "version نامعتبر"}, 400)
+                return
+            with LOCK:
+                self._json(openmind_api.rollback(version, session.email))
             return
 
         self._json({"ok": False, "error": "مسیر یافت نشد"}, 404)
