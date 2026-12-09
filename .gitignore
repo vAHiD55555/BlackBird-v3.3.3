@@ -4,4 +4,7 @@ reference/
 var/*.jsonl
 var/*.json
 !var/bank/
+var/cache/
 .env
+constitution/state.json
+constitution/proofs.json
