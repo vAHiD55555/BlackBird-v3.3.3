@@ -136,11 +136,11 @@
 
   function onEdit(articleId, p, input, wrap) {
     var v = Number(input.value);
-    wrap.classList.toggle("is-changed", input.value !== String(p.value) || S.draft[p.name] !== undefined);
+    wrap.classList.toggle("is-changed", v !== p.value);
     if (!isFinite(v)) { return; }
     if (v < p.min || v > p.max) { input.style.borderColor = "var(--red)"; }
     else { input.style.borderColor = ""; }
-    if (v === p.default) { delete S.draft[p.name]; } else { S.draft[p.name] = v; }
+    if (v === p.value) { delete S.draft[p.name]; } else { S.draft[p.name] = v; }
     var card = wrap.closest(".om-article");
     if (card) { card.classList.toggle("is-dirty", Object.keys(S.draft).length > 0); }
     S.dryKey = null;
@@ -193,7 +193,7 @@
   function renderGate() {
     var d = S.data;
     var btn = $("omEnable"), dis = $("omDisable"), reason = $("omEnableReason");
-    var fresh = S.dry && S.dryKey === JSON.stringify(S.draft);
+    var fresh = S.dry && S.dryKey === JSON.stringify(payload());
     var dr = fresh ? S.dry : null;
     var why = "";
     if (!d.can_enable) { why = "شاهد سبز نیست: " + d.blocked_ids.join("، "); }
@@ -201,8 +201,8 @@
     else if (!dr.ok) { why = "dry-run ناموفق: " + (dr.error || "خطای نامشخص"); }
     else if (!dr.trades) { why = "dry-run هیچ معامله‌ای تولید نکرد."; }
     else if (dr.expectancy_r <= 0) { why = "انتظار dry-run منفی است (" + faNum.format(dr.expectancy_r) + "R)."; }
-    else { why = "همهٔ شرط‌ها سبز است: شاهد + dry-run مثبت."; }
-    reason.textContent = why;
+    else { why = ""; }
+    reason.textContent = why || "همهٔ شرط‌ها سبز است: شاهد + dry-run مثبت.";
     btn.disabled = !!why;
     btn.hidden = d.enabled;
     dis.hidden = !d.enabled;
@@ -332,11 +332,23 @@
     if (!on && S.data) { renderGate(); }
   }
 
+  // پارامترهای مؤثر = نسخهٔ ذخیرهشده + ویرایش‌های کاربر.
+  // (پیش‌تر dry-run فقط «ویرایش‌ها» را می‌فرستاد و نسخهٔ ذخیره‌شده را نادیده می‌گرفت.)
+  function payload() {
+    var out = {};
+    S.data.articles.forEach(function (a) {
+      a.parameters.forEach(function (p) { if (p.value !== p.default) { out[p.name] = p.value; } });
+    });
+    Object.keys(S.draft).forEach(function (k) { out[k] = S.draft[k]; });
+    return out;
+  }
+
   function doDryrun() {
     if (S.busy) { return; }
     busy(true); err("");
-    var key = JSON.stringify(S.draft);
-    api("/api/openmind/dryrun", { overrides: S.draft }).then(function (j) {
+    var body = payload();
+    var key = JSON.stringify(body);
+    api("/api/openmind/dryrun", { overrides: body }).then(function (j) {
       S.dry = j; S.dryKey = key;
       renderDry(j);
       renderGate();
@@ -345,9 +357,9 @@
   }
 
   function doSave() {
-    if (S.busy || !S.dry || S.dryKey !== JSON.stringify(S.draft)) { return; }
+    if (S.busy || !S.dry || S.dryKey !== JSON.stringify(payload())) { return; }
     busy(true);
-    api("/api/openmind/propose", { overrides: S.draft, summary: "ویرایش از پنل" }).then(function (j) {
+    api("/api/openmind/propose", { overrides: payload(), summary: "ویرایش از پنل" }).then(function (j) {
       if (!j.ok) { err(j.error || "ثبت ناموفق"); return; }
       S.draft = {}; S.dry = null; S.dryKey = null;
       load();

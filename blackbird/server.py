@@ -55,7 +55,7 @@ COOKIE_NAME = "bb_session"
 MAX_BODY = 64 * 1024
 # نسخهٔ دارایی‌های استاتیک؛ با هر تغییر CSS/JS یکی بالا برود تا کش مرورگر
 # بلافاصله کنار برود (به‌همراه Cache-Control: no-cache برای بازاعتبارسنجی).
-ASSET_VERSION = "3.2.1"
+ASSET_VERSION = "3.2.2"
 # عکس بازار برای همهٔ صفحه‌ها مشترک است تا برچسب «آخرین به‌روزرسانی»
 # در داشبورد و راهنما یک عدد باشد، نه زمان هر درخواست.
 DATA_TTL_SEC = 10.0
@@ -578,6 +578,20 @@ class Handler(BaseHTTPRequestHandler):
         allowed = {e.strip().lower() for e in raw.split(",") if e.strip()}
         return email if email in allowed else ""
 
+    def _preview_login(self, query: str) -> None:
+        key = (os.environ.get("BLACKBIRD_PREVIEW_KEY") or "").strip()
+        provided = (parse_qs(query).get("key") or [""])[0]
+        if not key or not hmac.compare_digest(key, provided):
+            self._json({"ok": False, "error": "یافت نشد"}, 404)
+            return
+        email = (os.environ.get("BLACKBIRD_PREVIEW_EMAIL") or "preview@localhost").strip().lower()
+        role = ACCESS.role_for(email) or Role.ADMIN
+        sess = ACCESS.create_session(email, "پیش‌نمایش", "", "preview:" + email, role,
+                                     ip=self._client_ip(),
+                                     user_agent=self.headers.get("User-Agent", ""))
+        self._pending_cookie = self._session_cookie(sess.token)
+        self._redirect("/openmind")
+
     def _access_login(self, token: str) -> str:
         if ACCESS.get_session(token):
             return token
@@ -690,6 +704,12 @@ class Handler(BaseHTTPRequestHandler):
         parsed = urlparse(self.path)
         path = parsed.path
         token = self._access_login(self._cookie_token())
+
+        # ورود پیش‌نمایش محلی — فقط وقتی BLACKBIRD_PREVIEW_KEY تنظیم شده باشد.
+        # بدون کلید این مسیر وجود ندارد (fail-closed). برای استقرار واقعی تنظیم نکنید.
+        if path == "/preview-login":
+            self._preview_login(parsed.query)
+            return
 
         # ops — توکن ادمین یا جلسهٔ admin
         if path.startswith("/ops/"):

@@ -71,11 +71,13 @@ class TestRuleBookParity(unittest.TestCase):
 
     def test_dryrun_replays_without_enabling(self) -> None:
         from blackbird.rules import ops
+        before = ops.state().get("enabled")
         res = ops.dryrun({})
         self.assertTrue(res["ok"], res)
         self.assertGreater(res["trades"], 0)
         self.assertEqual(res["cost_pct"], 0.22)
-        self.assertFalse(ops.state()["enabled"])
+        # dry-run نباید وضعیت فعال‌سازی را تغییر دهد (مستقل از وضعیت فعلی)
+        self.assertEqual(ops.state().get("enabled"), before)
 
 
 if __name__ == "__main__":

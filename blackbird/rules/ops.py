@@ -199,7 +199,7 @@ def dryrun(overrides: Dict[str, float], actor: str = "panel") -> Dict[str, Any]:
         peak = max(peak, equity)
         dd = max(dd, (peak - equity) / peak if peak else 0.0)
         trades_today += 1
-        last_ts = candles[j].ts
+        last_ts = candles[min(j, len(candles) - 1)].ts
         i = j + 1
 
     n = len(trades)
