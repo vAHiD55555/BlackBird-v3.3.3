@@ -1,0 +1,14 @@
+# Keep the Vercel upload small and the build fast.
+tests/
+reports/
+artifacts/
+docs/
+Idea/
+var/
+*.zip
+*.zip.b64
+*.md
+!README.md
+sim_backtest.py
+sim_2y.py
+backtest24/
