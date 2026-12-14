@@ -46,6 +46,9 @@ def cfg(key: str, default: str = "") -> str:
 INGEST_URL = cfg("INGEST_URL", "http://127.0.0.1:20089/ingest")
 INGEST_SECRET = cfg("INGEST_SECRET", "")
 CYCLE_SECONDS = max(15, int(cfg("ENGINE_CYCLE_SECONDS", "60")))
+KILL_FLAG = Path(cfg("ENGINE_KILL_FLAG", str(HERE / "var" / "kill.flag")))
+if not KILL_FLAG.is_absolute():
+    KILL_FLAG = HERE / KILL_FLAG
 STATUS_PATH = Path(cfg("ENGINE_STATUS_PATH", str(HERE / "var" / "engine_status.json")))
 if not STATUS_PATH.is_absolute():
     STATUS_PATH = HERE / STATUS_PATH
@@ -257,6 +260,13 @@ def main() -> None:
     _log(feed.describe())
     once = "--once" in sys.argv
     while True:
+        # پرچم KILL از داشبورد: موتور بدون معاملهٔ جدید منتظر می‌ماند تا حذف شود.
+        if KILL_FLAG.exists():
+            _log("kill flag present — engine paused")
+            if once:
+                return
+            time.sleep(CYCLE_SECONDS)
+            continue
         try:
             cycle(cfg_obj, feed)
         except Exception:  # noqa: BLE001

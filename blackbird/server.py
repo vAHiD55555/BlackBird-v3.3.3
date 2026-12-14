@@ -8,6 +8,8 @@
   GET  /api/overview    → نمای یکپارچه (نیازمند جلسه)
   GET  /api/session     → وضعیت نشست
   POST /api/auth/google → ورود با توکن ID گوگل (کوکی HttpOnly)
+  POST /api/auth/password → ورود با نام کاربری و رمز محلی
+  GET  /api/auth/github/start | /callback → ورود با گیت‌هاب (OAuth App)
   POST /api/auth/logout
   POST /api/cycle | /api/series | /api/strategies/*
   POST /api/control     → halt/resume (فقط admin)
@@ -24,13 +26,17 @@ import json
 import mimetypes
 import os
 import re
+import secrets
 import threading
 import time
+import urllib.error
+import urllib.request
+import xml.etree.ElementTree as ET
 from dataclasses import fields
 from http.cookies import SimpleCookie
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import parse_qs, urlparse
+from urllib.parse import parse_qs, urlencode, urlparse
 
 from .lifecycle import BlackBird
 from .live.bank import StrategyBank
@@ -44,7 +50,7 @@ ROOT = Path(__file__).resolve().parent.parent
 DASH = ROOT / "dashboard"
 STATIC_DIR = (DASH / "static").resolve()
 PAGES = {
-    "app": DASH / "index.html",
+    "app": DASH / "mobile.html",
     "guide": DASH / "guide.html",
     "demo": DASH / "demo.html",
 }
@@ -53,7 +59,16 @@ COOKIE_NAME = "bb_session"
 MAX_BODY = 64 * 1024
 # نسخهٔ دارایی‌های استاتیک؛ با هر تغییر CSS/JS یکی بالا برود تا کش مرورگر
 # بلافاصله کنار برود (به‌همراه Cache-Control: no-cache برای بازاعتبارسنجی).
-ASSET_VERSION = "3.2.0"
+ASSET_VERSION = "3.3.0"
+
+# ── اخبار بازار (بدون کلید، با کش کوتاه) ──
+NEWS_SOURCES = (
+    ("https://www.coindesk.com/arc/outboundfeeds/rss/", "CoinDesk"),
+    ("https://cointelegraph.com/rss", "Cointelegraph"),
+)
+NEWS_TTL_SEC = 60.0
+NEWS_CACHE = {"at": 0.0, "items": []}
+NEWS_LOCK = threading.Lock()
 # عکس بازار برای همهٔ صفحه‌ها مشترک است تا برچسب «آخرین به‌روزرسانی»
 # در داشبورد و راهنما یک عدد باشد، نه زمان هر درخواست.
 DATA_TTL_SEC = 10.0
@@ -77,6 +92,25 @@ def frame_ancestors() -> list[str]:
         elif item.startswith("https://") and not any(ch in item for ch in "*;,\"\r\n"):
             allowed.append(item)
     return allowed
+def mobile_csp() -> str:
+    """CSP مخصوص صفحهٔ تک‌فایلی موبایل.
+
+    این صفحه عمداً بدون مرحلهٔ بیلد است و استایل/اسکریپت درون‌خطی دارد؛ پس
+    فقط برای همین سند 'unsafe-inline' مجاز می‌شود. بقیهٔ صفحات و APIها
+    سیاست سخت‌گیرانهٔ پیش‌فرض را نگه می‌دارند.
+    """
+    ancestors = " ".join(frame_ancestors()) if frame_ancestors() else "'none'"
+    return (
+        "default-src 'self'; base-uri 'none'; object-src 'none'; "
+        f"frame-ancestors {ancestors}; form-action 'self'; "
+        "img-src 'self' data:; "
+        "script-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/client; "
+        "style-src 'self' 'unsafe-inline'; font-src 'self'; "
+        "connect-src 'self' https://accounts.google.com; "
+        "frame-src 'self' data: about: https://accounts.google.com; worker-src 'none'"
+    )
+
+
 LOCK = threading.RLock()
 
 # ── وضعیت سرور (در حافظه) ──
@@ -483,6 +517,255 @@ def build_overview(user=None) -> dict:
 
 
 
+# ── اخبار ──
+_TAG_RE = re.compile(r"<[^>]+>")
+_WS_RE = re.compile(r"\s+")
+
+
+def _clean_text(raw, limit: int = 180) -> str:
+    text = _TAG_RE.sub(" ", str(raw or ""))
+    for old, new in (("&nbsp;", " "), ("&amp;", "&"), ("&quot;", '"'),
+                     ("&#39;", "'"), ("&apos;", "'"), ("&lt;", "<"), ("&gt;", ">")):
+        text = text.replace(old, new)
+    return _WS_RE.sub(" ", text).strip()[:limit].rstrip()
+
+
+def _parse_feed(xml_bytes: bytes, default_source: str, limit: int = 8) -> list[dict]:
+    root = ET.fromstring(xml_bytes)
+    channel_title = _clean_text(root.findtext("channel/title"), 40) or default_source
+    items: list[dict] = []
+    for node in root.findall(".//item"):
+        title = _clean_text(node.findtext("title"), 140)
+        if not title:
+            continue
+        source = _clean_text(node.findtext("source"), 40) or channel_title
+        # عنوان‌های بلند فید (مثل «CoinDesk: Bitcoin, Ethereum, ...») در کادر باریک
+        # شکسته و زشت می‌شوند؛ فقط بخش اول را نگه می‌داریم.
+        source = source.split(":", 1)[0].strip() or channel_title
+        items.append({
+            "title": title,
+            "source": source[:28],
+            "summary": _clean_text(node.findtext("description"), 180),
+        })
+        if len(items) >= limit:
+            break
+    return items
+
+
+def fetch_news(limit: int = 8) -> list[dict]:
+    """سرخط‌های کریپتو از فیدهای رایگان و بدون کلید. هرگز استثنا نمی‌دهد."""
+    now = time.time()
+    with NEWS_LOCK:
+        if NEWS_CACHE["items"] and now - NEWS_CACHE["at"] < NEWS_TTL_SEC:
+            return list(NEWS_CACHE["items"])
+    items: list[dict] = []
+    for url, name in NEWS_SOURCES:
+        try:
+            req = urllib.request.Request(
+                url, headers={"User-Agent": "BlackBird/1.0 (+news)",
+                              "Accept": "application/rss+xml, application/xml;q=0.9, */*;q=0.5"})
+            with urllib.request.urlopen(req, timeout=4) as resp:
+                raw = resp.read(400_000)
+            items = _parse_feed(raw, name, limit)
+        except Exception:
+            items = []
+        if items:
+            break
+    with NEWS_LOCK:
+        if items:
+            NEWS_CACHE["items"] = items
+            NEWS_CACHE["at"] = now
+        return list(items or NEWS_CACHE["items"])
+
+
+# ── داده صفحهٔ موبایل (فقط از وضعیت نوشته‌شدهٔ موتور؛ هیچ عدد جعلی) ──
+def _finite(value):
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return None
+    number = float(value)
+    if number != number or number in (float("inf"), float("-inf")):
+        return None
+    return number
+
+
+def kill_flag_path() -> Path:
+    return Path(CFG.var_dir) / "kill.flag"
+
+
+def read_kill_flag() -> dict | None:
+    path = kill_flag_path()
+    if not path.is_file():
+        return None
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {"at": None, "by": None, "reason": "kill-switch"}
+    return data if isinstance(data, dict) else {"at": None, "by": None, "reason": "kill-switch"}
+
+
+def _journal_line(entry: dict) -> dict:
+    payload = entry.get("payload")
+    detail = ""
+    if isinstance(payload, str):
+        try:
+            payload = json.loads(payload)
+        except (ValueError, TypeError):
+            payload = None
+    if isinstance(payload, dict):
+        detail = _clean_text(payload.get("reason") or payload.get("rationale")
+                            or payload.get("strategy") or "", 120)
+        if not detail and payload.get("pnl") is not None:
+            detail = "سود/زیان: " + str(payload.get("pnl"))
+    at = _finite(entry.get("ts"))
+    return {"kind": str(entry.get("kind") or "event"), "detail": detail, "at": at}
+
+
+def build_mobile_status(user=None) -> dict:
+    """وضعیت موتور برای داشبورد موبایل. هر مقدار ناموجود None است (در UI «—»)."""
+    engine = read_engine_state(cfg=CFG)
+    available = bool(engine.get("available"))
+    live = engine.get("live_state") or {}
+    broker = engine.get("broker") or {}
+    snap = ((engine.get("engine_status") or {}).get("snapshot") or {}) if available else {}
+
+    price = _finite(engine.get("price")) if available else None
+    # بدون فایل وضعیت معتبر موتور، هیچ عدد حسابی نمایش داده نمی‌شود؛
+    # live_state.json تنها زمانی معتبر است که موتور هم وضعیت نوشته باشد.
+    equity = _finite(live.get("equity")) if available else None
+    if equity is None and available:
+        equity = _finite(snap.get("equity"))
+    peak = _finite(live.get("peak_equity")) if available else None
+    start_of_day = _finite(live.get("start_of_day_equity")) if available else None
+    day = str(live.get("day") or "")
+    today = time.strftime("%Y-%m-%d", time.gmtime())
+    today_pnl = None
+    if equity is not None and start_of_day is not None and day == today:
+        today_pnl = round(equity - start_of_day, 2)
+
+    drawdown = _finite(engine.get("drawdown_pct"))
+    if drawdown is not None:
+        drawdown = round(abs(drawdown) / 100.0, 6)
+
+    qty = _finite(broker.get("qty"))
+    entry = _finite(broker.get("entry"))
+    stop = _finite(engine.get("stop_price")) if available else None
+    symbol = engine.get("symbol") or CFG.symbol
+    positions: list[dict] = []
+    exposure = None
+    if available and qty and entry is not None:
+        floating = None
+        if price is not None:
+            floating = round((price - entry) * qty, 2)
+        positions.append({
+            "symbol": symbol,
+            "side": "long" if qty > 0 else "short",
+            "entry": entry,
+            "size": abs(qty),
+            "stop": stop,
+            "pnl": floating,
+        })
+        if price is not None and equity:
+            exposure = round(abs(qty * price) / equity, 6)
+
+    kill_flag = read_kill_flag()
+    halted = False
+    if available:
+        halted = bool(live.get("halted")) or bool(engine.get("kill_switch"))
+    halted = halted or kill_flag is not None
+
+    bank = BANK.snapshot()
+    active = [s for s in bank.get("strategies", []) if s.get("status") == "active"]
+    active.sort(key=lambda s: s.get("created") or 0, reverse=True)
+    technique = None
+    if active:
+        best = active[0]
+        technique = {"id": best.get("id"), "name": best.get("name"),
+                     "kind": best.get("kind"), "status": best.get("status"),
+                     "score": None}
+
+    journal = [_journal_line(e) for e in (engine.get("journal_recent") or [])][-8:]
+    journal.reverse()
+
+    curve = []
+    if available:
+        points = snap.get("equity_curve")
+        if isinstance(points, list):
+            curve = [p for p in points if _finite(p) is not None][-60:]
+
+    return {
+        "ok": True,
+        "generated_at": time.time(),
+        "version": ASSET_VERSION,
+        "source": "engine" if available else "no-data",
+        "engine": {
+            "available": available,
+            "fresh": bool(engine.get("fresh")),
+            "age_seconds": _finite(engine.get("age_seconds")),
+            "mode": engine.get("mode") or CFG.mode,
+            "feed": engine.get("feed"),
+            "last_cycle_at": engine.get("last_cycle_at"),
+        },
+        "account": {
+            "currency": "USDT",
+            "equity": equity,
+            "peak": peak,
+            "start_of_day": start_of_day,
+            "today_pnl": today_pnl,
+            "sharpe": None,
+            "drawdown_pct": drawdown,
+            "halted": halted,
+            "kill_flag": kill_flag,
+        },
+        "equity_curve": curve,
+        "positions": positions,
+        "market": {"symbol": symbol, "price": price,
+                   "exposure_pct": exposure},
+        "risk": {
+            "per_trade_pct": _finite(CFG.risk_per_trade),
+            "daily_loss_pct": _finite(CFG.daily_loss_limit),
+            "max_drawdown_pct": _finite(CFG.total_loss_limit),
+            "trades_today": _finite(engine.get("trades_today")) if available else None,
+            "max_trades_day": _finite(CFG.max_trades_day),
+        },
+        "technique": technique,
+        "strategies": bank.get("strategies", [])[:10],
+        "journal": journal,
+        "user": ({"email": user.email, "name": user.name,
+                  "role": user.role, "role_label": Role.label_fa(user.role),
+                  "is_admin": user.has_role(Role.ADMIN)} if user else None),
+    }
+
+
+def admin_panel_path() -> Path:
+    return Path(CFG.var_dir) / "admin_panel.json"
+
+
+def build_admin_panel(user) -> dict:
+    stored = {}
+    path = admin_panel_path()
+    if path.is_file():
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+            if isinstance(data, dict):
+                stored = data
+        except (OSError, ValueError):
+            stored = {}
+    env = [{"key": f"BLACKBIRD_{f.name.upper()}",
+            "value": mask_secret(f.name, getattr(CFG, f.name))} for f in fields(CFG)]
+    return {
+        "ok": True,
+        "user": {"email": user.email, "name": user.name,
+                 "role": user.role, "role_label": Role.label_fa(user.role)},
+        "session_created_at": user.created_at,
+        "mode": CFG.mode,
+        "env": env,
+        "panel": {"title": stored.get("title") or "BlackBird Trading OS",
+                  "welcome": stored.get("welcome") or "",
+                  "warning": stored.get("warning") or ""},
+        "journal": [_journal_line(e) for e in (read_engine_state(cfg=CFG).get("journal_recent") or [])][-5:],
+    }
+
+
 def render_page(path: Path) -> bytes:
     text = path.read_text(encoding="utf-8")
     client_id = (os.environ.get("GOOGLE_CLIENT_ID", "") or "").replace('"', "")
@@ -499,7 +782,7 @@ class Handler(BaseHTTPRequestHandler):
         return self.server_version
 
     # ---------- پاسخ ----------
-    def _security_headers(self) -> None:
+    def _security_headers(self, csp: str | None = None) -> None:
         self.send_header("X-Content-Type-Options", "nosniff")
         # X-Frame-Options نمی‌تواند فهرست مبدأ بدهد؛ اگر جای‌گیری صریحاً مجاز
         # شده باشد آن را نمی‌فرستیم و کنترل کامل به frame-ancestors می‌سپاریم.
@@ -512,12 +795,14 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Cross-Origin-Opener-Policy", "same-origin-allow-popups")
         self.send_header(
             "Content-Security-Policy",
-            "default-src 'self'; base-uri 'none'; object-src 'none'; "
-            f"frame-ancestors {csp_ancestors}; form-action 'self'; "
-            "img-src 'self' data: https://*.googleusercontent.com; "
-            "script-src 'self' https://accounts.google.com/gsi/client; "
-            "style-src 'self'; font-src 'self'; connect-src 'self' https://accounts.google.com; "
-            "frame-src https://accounts.google.com; worker-src 'none'",
+            csp or (
+                "default-src 'self'; base-uri 'none'; object-src 'none'; "
+                f"frame-ancestors {csp_ancestors}; form-action 'self'; "
+                "img-src 'self' data: https://*.googleusercontent.com; "
+                "script-src 'self' https://accounts.google.com/gsi/client; "
+                "style-src 'self'; font-src 'self'; connect-src 'self' https://accounts.google.com; "
+                "frame-src https://accounts.google.com; worker-src 'none'"
+            ),
         )
         if self._is_https():
             self.send_header("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
@@ -540,13 +825,14 @@ class Handler(BaseHTTPRequestHandler):
         except Exception:
             return False
 
-    def _send(self, code: int, body: bytes, ctype: str, extra: dict | None = None) -> None:
+    def _send(self, code: int, body: bytes, ctype: str, extra: dict | None = None,
+              csp: str | None = None) -> None:
         self.send_response(code)
         self.send_header("Content-Type", ctype)
         self.send_header("Content-Length", str(len(body)))
         if ctype.startswith("text/html") or ctype.startswith("application/json"):
             self.send_header("Cache-Control", "no-store")
-        self._security_headers()
+        self._security_headers(csp)
         for key, value in (extra or {}).items():
             self.send_header(key, value)
         pending_cookie = getattr(self, "_pending_cookie", "")
@@ -561,8 +847,8 @@ class Handler(BaseHTTPRequestHandler):
         body = json.dumps(obj, ensure_ascii=False, default=str).encode("utf-8")
         self._send(code, body, "application/json; charset=utf-8", extra)
 
-    def _html(self, path: Path, code: int = 200) -> None:
-        self._send(code, render_page(path), "text/html; charset=utf-8")
+    def _html(self, path: Path, code: int = 200, csp: str | None = None) -> None:
+        self._send(code, render_page(path), "text/html; charset=utf-8", csp=csp)
 
     def _redirect(self, location: str) -> None:
         self._send(302, b"", "text/plain; charset=utf-8", {"Location": location})
@@ -654,13 +940,24 @@ class Handler(BaseHTTPRequestHandler):
         return data
 
     def _same_origin(self) -> bool:
+        # پراکسی می‌تواند Host را داخلی کند؛ Sec-Fetch-Site را فقط مرورگر
+        # می‌فرستد و JavaScript نمی‌تواند جعلش کند.
+        site = (self.headers.get("Sec-Fetch-Site") or "").strip().lower()
+        if site in ("same-origin", "none"):
+            return True
         origin = self.headers.get("Origin")
         if not origin:
             return True  # کلاینت غیرمرورگری؛ محافظ اصلی کوکی SameSite=Strict است
         if origin == "null":
             return False
-        host = self.headers.get("Host", "")
+        # پشت پراکسی (BotKeep/Freebuff) هدر Host داخلی است و Origin عمومی؛
+        # میزبان اصلی را از X-Forwarded-Host بخوانید تا POST هم‌مبدأ رد نشود.
+        host = (self.headers.get("X-Forwarded-Host") or self.headers.get("Host", ""))
+        host = host.split(",")[0].strip()
         allowed = {f"https://{host}", f"http://{host}"}
+        proto = (self.headers.get("X-Forwarded-Proto") or "").split(",")[0].strip().lower()
+        if proto in ("http", "https"):
+            allowed.add(f"{proto}://{host}")
         app_origin = (os.environ.get("APP_ORIGIN") or "").rstrip("/")
         if app_origin:
             allowed.add(app_origin)
@@ -734,8 +1031,24 @@ class Handler(BaseHTTPRequestHandler):
                 "members_configured": ACCESS.snapshot()["members_configured"],
             })
             return
+        if path == "/api/news":
+            # سرخط‌های عمومی؛ در هر خطا آرایهٔ خالی و هرگز 500.
+            try:
+                items = fetch_news(8)
+            except Exception:
+                items = []
+            self._json({"ok": True, "items": items})
+            return
 
         session = ACCESS.get_session(token)
+
+        # ورود گیت‌هاب (بازگشت از github.com)
+        if path == "/api/auth/github/start":
+            self._github_start()
+            return
+        if path == "/api/auth/github/callback":
+            self._github_callback(parsed.query)
+            return
 
         # صفحات
         if path in ("/", "/index.html"):
@@ -748,10 +1061,9 @@ class Handler(BaseHTTPRequestHandler):
             self._html(PAGES["demo"])
             return
         if path == "/dashboard":
-            if not session:
-                self._redirect("/")
-                return
-            self._html(PAGES["app"])
+            # همین صفحه برای مهمان هم سرو می‌شود تا صفحهٔ ورود واقعاً قابل
+            # استفاده باشد؛ داده‌ها پشت همان APIهای نشست‌دار می‌مانند.
+            self._html(PAGES["app"], csp=mobile_csp())
             return
         if path == "/guide":
             if not session:
@@ -781,6 +1093,8 @@ class Handler(BaseHTTPRequestHandler):
                           "role_label": Role.label_fa(session.role)} if session else None),
                 "google_enabled": ACCESS.google.enabled,
                 "client_id": os.environ.get("GOOGLE_CLIENT_ID", ""),
+                "github_enabled": bool((os.environ.get("GITHUB_CLIENT_ID") or "").strip()),
+                "password_enabled": ACCESS.password_enabled(),
                 "members_configured": ACCESS.snapshot()["members_configured"],
             })
             return
@@ -792,6 +1106,15 @@ class Handler(BaseHTTPRequestHandler):
         # API های داده
         if path in ("/api/overview", "/api/snapshot"):
             self._json(build_overview(session))
+            return
+        if path == "/api/mobile/status":
+            self._json(build_mobile_status(session))
+            return
+        if path == "/api/panel":
+            if not session.has_role(Role.ADMIN):
+                self._json({"ok": False, "error": "فقط برای مدیر سیستم"}, 403)
+                return
+            self._json(build_admin_panel(session))
             return
         if path == "/api/strategies":
             with LOCK:
@@ -916,7 +1239,8 @@ class Handler(BaseHTTPRequestHandler):
         if not candidate.is_file():
             self._json({"ok": False, "error": "یافت نشد"}, 404)
             return
-        if candidate.suffix.lower() not in {".css", ".js", ".svg", ".png", ".webp", ".woff2"}:
+        if candidate.suffix.lower() not in {".css", ".js", ".svg", ".png", ".webp",
+                                            ".jpg", ".jpeg", ".woff2"}:
             self._json({"ok": False, "error": "نوع فایل مجاز نیست"}, 404)
             return
         ctype = {
@@ -990,9 +1314,12 @@ class Handler(BaseHTTPRequestHandler):
                     self._json({"ok": False, "error": "action نامعتبر"}, 400)
             return
 
-        # ورود — تنها مسیر عمومی POST
+        # ورود — مسیرهای عمومی POST
         if path == "/api/auth/google":
             self._login()
+            return
+        if path == "/api/auth/password":
+            self._login_password()
             return
 
         token = self._cookie_token()
@@ -1078,10 +1405,44 @@ class Handler(BaseHTTPRequestHandler):
                     self._json({"ok": True, "action": "halt"})
                 elif action == "resume":
                     ok = STATE["bird"].resume()
+                    if ok:
+                        try:
+                            kill_flag_path().unlink(missing_ok=True)
+                        except OSError:
+                            pass
                     self._json({"ok": ok, "action": "resume",
                                 "error": None if ok else "دراوداون هنوز بالای حد کشنده است"})
                 else:
                     self._json({"ok": False, "error": "action نامعتبر"}, 400)
+            return
+
+        if path == "/api/kill":
+            # فقط مدیر؛ موتور را متوقف می‌کند و پرچم kill را برای موتور پیپر می‌نویسد.
+            if not session.has_role(Role.ADMIN):
+                self._json({"ok": False, "error": "این عملیات فقط برای مدیر سیستم است"}, 403)
+                return
+            self._kill(session)
+            return
+
+        if path == "/api/panel":
+            if not session.has_role(Role.ADMIN):
+                self._json({"ok": False, "error": "فقط برای مدیر سیستم"}, 403)
+                return
+            panel = {
+                "title": str(body.get("title") or "")[:120],
+                "welcome": str(body.get("welcome") or "")[:240],
+                "warning": str(body.get("warning") or "")[:240],
+            }
+            try:
+                path_out = admin_panel_path()
+                path_out.parent.mkdir(parents=True, exist_ok=True)
+                tmp = path_out.with_suffix(".tmp")
+                tmp.write_text(json.dumps(panel, ensure_ascii=False), encoding="utf-8")
+                os.replace(tmp, path_out)
+            except OSError:
+                self._json({"ok": False, "error": "ذخیرهٔ تنظیمات ناموفق بود"}, 500)
+                return
+            self._json({"ok": True, "panel": panel})
             return
 
         if path == "/api/backtest":
@@ -1191,6 +1552,178 @@ class Handler(BaseHTTPRequestHandler):
             return
 
         self._json({"ok": False, "error": "مسیر یافت نشد"}, 404)
+
+    def _kill(self, session) -> None:
+        """توقف امن: حالت سرور و پرچم kill برای موتور. هیچ سفارشی ارسال نمی‌شود."""
+        stamp = time.time()
+        record = {"at": stamp, "by": session.email, "role": session.role,
+                  "reason": "dashboard-kill", "mode": CFG.mode}
+        with LOCK:
+            STATE["bird"].halt("kill-switch")
+        stored = True
+        try:
+            base = Path(CFG.var_dir)
+            base.mkdir(parents=True, exist_ok=True)
+            target = kill_flag_path()
+            tmp = target.with_suffix(".tmp")
+            tmp.write_text(json.dumps(record, ensure_ascii=False), encoding="utf-8")
+            os.replace(tmp, target)
+            with (base / "kill_log.jsonl").open("a", encoding="utf-8") as fh:
+                fh.write(json.dumps(record, ensure_ascii=False) + "\n")
+        except OSError:
+            stored = False
+        print(f"[blackbird] KILL by {session.email} ({session.role}) at {stamp:.0f} stored={stored}",
+              flush=True)
+        self._json({"ok": True, "halted": True, "kill_flag": stored, "at": stamp})
+
+    # ---------- ورود با نام کاربری و رمز ----------
+    def _login_password(self) -> None:
+        try:
+            body = self._body()
+        except ValueError as exc:
+            self._json({"ok": False, "error": str(exc)}, 400)
+            return
+        username = str(body.get("username") or "").strip()
+        password = str(body.get("password") or "")
+        if not username or not password or len(username) > 64 or len(password) > 256:
+            self._json({"ok": False, "error": "نام کاربری و رمز لازم است"}, 400)
+            return
+        ip = self._client_ip()
+        ua = self.headers.get("User-Agent", "")
+        record, error = ACCESS.authenticate_password(username, password, ip)
+        if record is None:
+            self._json({"ok": False, "error": error or "ورود ناموفق بود"}, 401)
+            return
+        sess = ACCESS.create_session(
+            f"{record['username']}@local", str(record.get("name") or record["username"]), "",
+            "local:" + str(record["username"]).lower(),
+            str(record.get("role") or Role.USER), ip=ip, user_agent=ua,
+        )
+        self._json({
+            "ok": True,
+            "user": {"email": sess.email, "name": sess.name, "picture": sess.picture,
+                     "role": sess.role, "role_label": Role.label_fa(sess.role)},
+            "redirect": "/dashboard",
+        }, 200, {"Set-Cookie": self._session_cookie(sess.token)})
+
+    # ---------- ورود گیت‌هاب ----------
+    GH_STATE_COOKIE = "bb_gh_state"
+
+    def _base_url(self) -> str:
+        origin = (os.environ.get("APP_ORIGIN") or "").strip().rstrip("/")
+        if origin:
+            return origin
+        proto = (self.headers.get("X-Forwarded-Proto") or "").split(",")[0].strip().lower()
+        if proto not in ("http", "https"):
+            proto = "https" if self._is_https() else "http"
+        host = (self.headers.get("X-Forwarded-Host") or
+                self.headers.get("Host", "")).split(",")[0].strip()
+        return f"{proto}://{host}" if host else ""
+
+    def _cookie_value(self, name: str) -> str:
+        raw = self.headers.get("Cookie", "")
+        if not raw:
+            return ""
+        try:
+            jar = SimpleCookie()
+            jar.load(raw)
+            morsel = jar.get(name)
+            return morsel.value if morsel else ""
+        except Exception:
+            return ""
+
+    @staticmethod
+    def _github_env() -> tuple[str, str]:
+        return ((os.environ.get("GITHUB_CLIENT_ID") or "").strip().replace('"', ""),
+                (os.environ.get("GITHUB_CLIENT_SECRET") or "").strip().replace('"', ""))
+
+    def _github_start(self) -> None:
+        client_id, _ = self._github_env()
+        base = self._base_url()
+        if not client_id or not base:
+            self._redirect("/dashboard?auth=github_off")
+            return
+        state = secrets.token_urlsafe(24)
+        secure = "; Secure" if self._is_https() else ""
+        self._pending_cookie = (
+            f"{self.GH_STATE_COOKIE}={state}; Path=/; HttpOnly; SameSite=Lax; Max-Age=600{secure}"
+        )
+        query = urlencode({
+            "client_id": client_id,
+            "redirect_uri": f"{base}/api/auth/github/callback",
+            "scope": "read:user user:email",
+            "state": state,
+            "allow_signup": "false",
+        })
+        self._redirect("https://github.com/login/oauth/authorize?" + query)
+
+    @staticmethod
+    def _github_get(url: str, token: str):
+        headers = {"Accept": "application/vnd.github+json", "User-Agent": "BlackBird"}
+        if token:
+            headers["Authorization"] = f"Bearer {token}"
+        req = urllib.request.Request(url, headers=headers)
+        with urllib.request.urlopen(req, timeout=8) as resp:
+            raw = resp.read(256 * 1024)
+        return json.loads(raw.decode("utf-8") or "null")
+
+    def _github_callback(self, query: str) -> None:
+        params = parse_qs(query)
+        code = (params.get("code") or [""])[0].strip()
+        state = (params.get("state") or [""])[0].strip()
+        expected = self._cookie_value(self.GH_STATE_COOKIE)
+        client_id, client_secret = self._github_env()
+        if not client_id or not client_secret:
+            self._redirect("/dashboard?auth=github_off")
+            return
+        if not code or not state or not expected or not hmac.compare_digest(state, expected):
+            self._redirect("/dashboard?auth=state")
+            return
+        clear_state = f"{self.GH_STATE_COOKIE}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0"
+        try:
+            payload = urlencode({
+                "client_id": client_id, "client_secret": client_secret, "code": code,
+                "redirect_uri": f"{self._base_url()}/api/auth/github/callback",
+            }).encode("utf-8")
+            req = urllib.request.Request(
+                "https://github.com/login/oauth/access_token", data=payload,
+                headers={"Accept": "application/json", "User-Agent": "BlackBird",
+                         "Content-Type": "application/x-www-form-urlencoded"})
+            with urllib.request.urlopen(req, timeout=8) as resp:
+                token_data = json.loads(resp.read(64 * 1024).decode("utf-8") or "{}")
+            token = str((token_data or {}).get("access_token") or "")
+            if not token:
+                self._redirect("/dashboard?auth=failed")
+                return
+            user = self._github_get("https://api.github.com/user", token)
+            if not isinstance(user, dict):
+                self._redirect("/dashboard?auth=failed")
+                return
+            email = str(user.get("email") or "").strip()
+            if not email:
+                emails = self._github_get("https://api.github.com/user/emails", token)
+                for item in (emails if isinstance(emails, list) else []):
+                    if isinstance(item, dict) and item.get("primary") and item.get("verified"):
+                        email = str(item.get("email") or "").strip()
+                        break
+            if not email:
+                self._redirect("/dashboard?auth=noemail")
+                return
+            role = ACCESS.role_for(email)
+            if role is None:
+                self._redirect("/dashboard?auth=nonmember")
+                return
+            login = str(user.get("login") or email.split("@")[0])
+            sess = ACCESS.create_session(
+                email, str(user.get("name") or login), str(user.get("avatar_url") or ""),
+                "github:" + str(user.get("id") or login), role,
+                ip=self._client_ip(), user_agent=self.headers.get("User-Agent", ""),
+            )
+            self._pending_cookie = self._session_cookie(sess.token)
+            self._send(302, b"", "text/plain; charset=utf-8",
+                       {"Location": "/dashboard", "Set-Cookie": clear_state})
+        except Exception:
+            self._redirect("/dashboard?auth=failed")
 
     def _login(self) -> None:
         try:

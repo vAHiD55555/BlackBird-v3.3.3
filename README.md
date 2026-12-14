@@ -54,9 +54,16 @@ CSS/JS با `Cache-Control: no-cache` و `ETag` سرو می‌شوند: مرور
 `app.css` هستند؛ تم تیره فقط همان توکن‌ها را بازتعریف می‌کند.
 
 - `/` → دموی کهکشان برای ناشناس‌ها؛ عضو واردشده به `/dashboard` هدایت می‌شود.
-- `/dashboard` → داشبورد (فقط عضو سازمانی).
-- `/guide` → راهنمای جامع، هم‌وزن داشبورد (فقط عضو).
+- `/dashboard` → داشبورد موبایل تک‌فایلی `dashboard/mobile.html` (فقط عضو سازمانی).
+- `/guide` → راهنمای جامع (فقط عضو).
 - `/healthz` → سلامت سرویس.
+- `/api/news` → سرخط‌های کریپتو (عمومی، کش ۶۰ ثانیه، در خطا آرایهٔ خالی).
+- `/api/mobile/status` → داده‌های داشبورد موبایل (نیازمند جلسه).
+- `POST /api/kill` → توقف امن موتور و نوشتن پرچم `kill.flag` (فقط admin).
+- `GET/POST /api/panel` → داده و تنظیمات پنل ادمین (فقط admin).
+
+داشبورد موبایل و مسیرهای آن در [docs/MOBILE_DASHBOARD.md](docs/MOBILE_DASHBOARD.md)
+و قرارداد اخبار در [docs/NEWS_API_CONTRACT.md](docs/NEWS_API_CONTRACT.md) آمده است.
 
 ## فعال‌سازی ورود گوگل
 
@@ -117,8 +124,8 @@ python3 -m unittest discover -s tests -v
 
 ```
 blackbird/            موتور، سازمان، امنیت، وزارت‌ها
-dashboard/            index.html (داشبورد)، guide.html، demo.html
-dashboard/static/     app.css، app.js، guide.js، galaxy.js، فونت
+dashboard/            mobile.html (داشبورد)، guide.html، demo.html
+dashboard/static/     app.css، guide.js، galaxy.js، brand/ (نشان و بافت سنگ)
 tests/                تست‌های واحد و امنیتی
 ```
 

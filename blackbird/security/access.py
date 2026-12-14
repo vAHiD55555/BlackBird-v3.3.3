@@ -21,6 +21,7 @@ import time
 from dataclasses import dataclass, field
 from typing import Optional
 
+from . import local_users
 from .cloudflare import CloudflareInfo, CloudflareShield
 from .google_auth import GoogleAuth, GoogleAuthResult
 from .ids import IntrusionDetector
@@ -130,7 +131,11 @@ class AccessControl:
         "/healthz",
         "/readyz",
         "/api/public/status",
+        "/api/news",
         "/api/auth/google",
+        "/api/auth/password",
+        "/api/auth/github/start",
+        "/api/auth/github/callback",
         "/api/session",
         "/favicon.ico",
     })
@@ -140,6 +145,8 @@ class AccessControl:
     ADMIN_PREFIXES: tuple[str, ...] = ("/ops/",)
     ADMIN_EXACT: frozenset[str] = frozenset({
         "/api/control",
+        "/api/kill",
+        "/api/panel",
         "/api/config/guard/apply",
         "/api/config/guard/approve",
         "/api/config/guard/reject",
@@ -272,6 +279,22 @@ class AccessControl:
         self.throttle.reset(ip)
         return result, role
 
+    # ---------- ورود با نام کاربری و رمز ----------
+    def authenticate_password(self, username: str, password: str, ip: str = "") \
+            -> tuple[Optional[dict], str]:
+        """(رکورد کاربر، خطا). رمز فقط روی سرور و ثابت‌زمان بررسی می‌شود."""
+        if self.throttle.blocked(ip):
+            return None, "تلاش‌های ناموفق زیاد؛ چند دقیقه بعد تلاش کنید"
+        record = local_users.verify(username, password)
+        if record is None:
+            self.throttle.fail(ip)
+            return None, "نام کاربری یا رمز درست نیست"
+        self.throttle.reset(ip)
+        return record, ""
+
+    def password_enabled(self) -> bool:
+        return local_users.has_users()
+
     # ---------- تصمیم مسیر ----------
     def _is_public(self, base: str) -> bool:
         if base in self.PUBLIC_EXACT:
@@ -326,6 +349,7 @@ class AccessControl:
             active = len(self.sessions)
         return {
             "google_enabled": self.google.enabled,
+            "password_enabled": self.password_enabled(),
             "cloudflare_enabled": self.cloudflare.enabled,
             "members_configured": len(self.email_roles) + len(self.allowed_domains),
             "stats": dict(self.stats),
