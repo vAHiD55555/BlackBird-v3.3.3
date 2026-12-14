@@ -1,0 +1,367 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#05070d"><title>BlackBird · Trading OS</title>
+<style>
+:root{--bg:#05070d;--txt:#eef4ff;--dim:#93a5c0;--cyan:#22d3ee;--green:#34d399;--red:#fb7185;--amber:#fbbf24;--violet:#a78bfa;--gold:#f59e0b;--line:rgba(255,255,255,.10);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Tahoma,sans-serif;color:var(--txt);background:var(--bg)}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;background:#030b17 url("/static/brand/blackbird_stone_bg.webp") center center/cover fixed no-repeat;color:var(--txt);overflow:hidden}body{min-height:100dvh;min-height:100vh;position:relative}button,input{font:inherit}button{color:inherit;border:0;cursor:pointer;min-height:42px}button:focus-visible,input:focus-visible{outline:2px solid var(--cyan);outline-offset:3px}.latin{direction:ltr;unicode-bidi:embed;font-variant-numeric:tabular-nums;display:inline-block}#field{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}.phone{position:relative;z-index:1;flex:1;min-height:0;width:100%;max-width:430px;margin:0 auto;display:flex;flex-direction:column;height:100dvh;overflow:hidden;padding:env(safe-area-inset-top) 14px 0;background:linear-gradient(180deg,rgba(2,8,18,.28),rgba(2,8,18,.48))}.phone:before,.phone:after{content:"";position:fixed;width:270px;height:270px;filter:blur(95px);border-radius:50%;pointer-events:none;z-index:-1}.phone:before{right:-130px;top:-130px;background:rgba(34,211,238,.055)}.phone:after{left:-150px;bottom:-130px;background:rgba(167,139,250,.045)}.view{display:none;flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;padding:14px 0 18px}.view::-webkit-scrollbar{display:none}.view.active{display:block}.glass{background:linear-gradient(145deg,rgba(27,39,58,.88),rgba(10,16,29,.91));border:1px solid rgba(255,255,255,.105);border-radius:24px;box-shadow:0 18px 42px rgba(0,0,0,.42),0 4px 12px rgba(0,0,0,.3),inset 0 1px rgba(255,255,255,.07);backdrop-filter:blur(18px)}.header{display:flex;align-items:center;gap:10px;margin-bottom:14px}.brand{display:flex;align-items:center;gap:9px;min-width:0}.brand img{width:44px;height:44px;border-radius:0;object-fit:contain;filter:drop-shadow(0 0 7px rgba(245,158,11,.24))}.brandname{font-size:15px;font-weight:850;letter-spacing:1.5px}.brandname span{color:var(--cyan)}.sub{font-size:10px;color:var(--dim);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.growth[hidden]{display:none!important}.spacer{flex:1}.pill{border:1px solid var(--line);border-radius:99px;padding:6px 10px;font-size:11px;color:var(--dim);background:rgba(255,255,255,.04)}.live-dot,.dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 10px currentColor;animation:blink 1.5s infinite}@keyframes blink{50%{transform:scale(.72);opacity:.3}}.kill{background:linear-gradient(135deg,#7f1d35,#be123c);border-radius:12px;padding:8px 11px;font-size:11px;box-shadow:0 8px 18px #fb718533}.hero{padding:14px;margin-bottom:12px}.hero-grid{display:grid;grid-template-columns:144px minmax(0,1fr);gap:14px;direction:ltr;align-items:center}.hero-data{direction:rtl;min-width:0}.eyebrow{font-size:11px;color:var(--dim)}.balance{font-size:clamp(29px,8vw,39px);font-weight:800;letter-spacing:-1.6px;margin:5px 0}.growth{color:var(--green);font-size:11px;background:#34d39916;padding:5px 8px;border-radius:99px}.chart{width:100%;height:56px;display:block;margin:7px 0 5px}.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;border-top:1px solid var(--line);padding-top:10px;margin-top:8px}.metric b{font-size:13px;display:block}.metric small{font-size:9px;color:var(--dim)}.section-title{font-size:14px;font-weight:750;margin:16px 3px 9px;display:flex;align-items:center;justify-content:space-between}.section-title button{background:none;color:var(--cyan);font-size:11px}.agent{padding:14px;margin-bottom:12px}.agent-top{display:flex;gap:12px;align-items:center}.ring{width:66px;height:66px;flex:none}.agent-name{font-weight:750;font-size:14px}.agent-desc{font-size:10px;color:var(--dim);margin-top:5px}.status{font-size:10px;color:var(--green);margin-top:6px}.steps{display:flex;justify-content:space-between;gap:3px;margin-top:15px;padding-top:12px;border-top:1px solid var(--line)}.step{text-align:center;font-size:9px;color:var(--dim);flex:1}.step.done{color:var(--green)}.step.current{color:var(--cyan)}.mini-position{padding:12px 14px;display:flex;align-items:center;justify-content:space-between;margin-bottom:7px}.symbol{font-weight:750;font-size:12px}.muted{color:var(--dim);font-size:10px}.positive{color:var(--green)}.negative{color:var(--red)}.risk-row{display:grid;grid-template-columns:1fr 1fr;gap:9px}.risk{padding:13px}.risk strong{font-size:19px;display:block;margin:7px 0}.bar{height:6px;border-radius:99px;background:#050912;box-shadow:inset 0 2px 6px #000;overflow:hidden}.bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--cyan),var(--green))}.nav{flex:0 0 auto;display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin:8px 0 calc(8px + env(safe-area-inset-bottom));padding:7px;background:rgba(9,15,27,.88);border:1px solid rgba(255,255,255,.12);border-radius:24px;box-shadow:0 15px 38px #0009;backdrop-filter:blur(22px)}.nav button{position:relative;background:transparent;border-radius:17px;color:var(--dim);font-size:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:6px 2px}.nav button.active{background:linear-gradient(135deg,#22d3ee,#34d399);color:#04121a;box-shadow:0 5px 18px #22d3ee44;font-weight:800}.nav svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.6}.notice{position:absolute;top:6px;right:calc(50% - 19px);width:8px;height:8px;border-radius:50%;border:2px solid #101827;animation:blink 1.5s infinite}.login{display:flex;flex-direction:column;align-items:stretch;text-align:left;direction:ltr;width:100%;max-width:390px;margin:auto;padding:28px 24px 20px;opacity:0;transform:translateY(14px);transition:opacity .65s ease,transform .65s cubic-bezier(.2,.7,.2,1)}.login-view.auth-reveal .login{opacity:1;transform:translateY(0)}.auth-kicker{font-size:10px;font-weight:800;letter-spacing:.2em;color:var(--cyan);margin-bottom:13px}.auth-brand{font-size:17px;font-weight:900;letter-spacing:.16em;color:#f2c879}.auth-brand span{color:var(--cyan)}.login h1{font-size:30px;letter-spacing:-.04em;margin:28px 0 7px;text-align:left}.login .auth-subtitle{font-size:14px;line-height:1.6;color:#aab8ca;margin:0 0 28px;text-align:left}.login-form{width:100%;max-width:none;text-align:left}.github-signin{width:100%;display:flex;align-items:center;justify-content:center;gap:12px;min-height:54px;border-radius:12px;background:#f5f7fa;color:#111827;font-size:14px;font-weight:750;box-shadow:0 8px 24px #0003}.github-signin svg{width:21px;height:21px}
+.signin-wrap{position:relative;width:100%}
+.gsi-slot{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;overflow:hidden;border-radius:12px;opacity:0;pointer-events:none}
+.gsi-slot.ready{opacity:0;pointer-events:none}
+.gsi-slot iframe,.gsi-slot div{pointer-events:auto}
+.gsi-slot:empty{display:none}
+.github-signin.alt{background:#0d1117;color:#e6edf3;border:1px solid #30363d;margin-top:10px;box-shadow:0 8px 24px #0003}
+.github-signin.alt[hidden]{display:none}
+.github-signin.alt svg{width:20px;height:20px}
+.pass-form{margin-top:10px;display:grid;gap:8px;width:100%}
+.pass-form input{width:100%;background:#070d18;border:1px solid var(--line);border-radius:12px;color:var(--txt);padding:12px;min-height:46px;font-size:13px}
+.pass-form input::placeholder{color:#6f8199}
+.pass-submit{min-height:46px;border-radius:12px;background:linear-gradient(135deg,#0891b2,#22d3ee);color:#04121c;font-weight:800;font-size:13px}
+.pass-submit[disabled]{opacity:.6}
+.auth-hint{font-size:10px;line-height:1.7;color:#93a5c0;margin:8px 0 0}.auth-divider{display:flex;align-items:center;gap:12px;margin:24px 0 12px;color:#7f91a9;font-size:9px;letter-spacing:.16em}.auth-divider:before,.auth-divider:after{content:"";height:1px;flex:1;background:rgba(255,255,255,.13)}.login .auth-foot,.login .auth-status{font-size:11px;line-height:1.7;color:#9aaac0;margin:0 0 12px;text-align:left}.login .auth-status{padding:10px 12px;border:1px solid rgba(255,255,255,.1);border-radius:10px;background:rgba(4,10,20,.36);font-size:10px}.auth-bottom{margin-top:30px;text-align:center;color:#8292a8;font-size:9px;letter-spacing:.13em}.auth-bottom span{color:var(--cyan)}.login-logo{width:116px;height:116px;object-fit:contain;border-radius:0;filter:drop-shadow(0 10px 24px #f59e0b33);margin:14px 0 18px}.login h1{font-size:24px;margin:0 0 8px}.login p{color:var(--dim);font-size:11px;line-height:1.9;margin:0 0 18px}.login-form{width:100%;max-width:350px;text-align:right}.login-form label{font-size:11px;color:var(--dim);display:block;margin:12px 0 6px}.login-form input,.edit-input{width:100%;background:#070d18;border:1px solid var(--line);border-radius:13px;color:var(--txt);padding:12px;min-height:46px}.primary{width:100%;margin-top:14px;border-radius:14px;background:linear-gradient(110deg,var(--cyan),var(--green));color:#03121a;font-weight:800}.oauth{display:grid;grid-template-columns:1fr 1fr;gap:9px;width:100%;margin-top:10px}.oauth button{border-radius:13px;font-size:12px;font-weight:700}.google{background:#fff;color:#202124}.cloud{background:linear-gradient(110deg,#f38020,#e04b1a);color:white}.role-note{margin-top:18px!important;font-size:10px!important}.toast{position:fixed;z-index:20;bottom:100px;left:50%;transform:translate(-50%,20px);opacity:0;pointer-events:none;background:#172235;border:1px solid var(--line);border-radius:14px;padding:11px 15px;font-size:11px;box-shadow:0 10px 30px #0008;transition:.22s}.toast.show{opacity:1;transform:translate(-50%,0)}.page-card{padding:15px;margin-bottom:11px}.tech-code{color:var(--cyan);font-size:11px;letter-spacing:1px}.tech-title{font-size:18px;font-weight:800;margin:8px 0}.tech-copy{font-size:11px;line-height:1.9;color:var(--dim)}.readiness{display:flex;justify-content:space-between;font-size:11px;margin:14px 0 7px}.position-card{padding:14px;margin-bottom:9px}.position-head{display:flex;justify-content:space-between;align-items:center}.position-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:12px}.data-pair small{display:block;color:var(--dim);font-size:9px;margin-bottom:4px}.data-pair b{font-size:12px}.total{padding:17px;text-align:center;margin-top:12px}.total strong{font-size:27px;color:var(--green)}.gauge-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}.gauge-card{padding:13px}.gauge{height:9px;background:#03060b;border-radius:99px;box-shadow:inset 0 3px 8px #000;margin:12px 0 7px;overflow:hidden}.gauge i{height:100%;display:block;background:linear-gradient(90deg,var(--cyan),var(--green));border-radius:99px}.gauge-card b{font-size:17px}.legend{display:grid;grid-template-columns:1fr 1fr;gap:10px;font-size:10px;color:var(--dim)}.legend span{display:flex;align-items:center;gap:8px}.legend i{width:8px;height:8px;border-radius:50%;display:inline-block}.timeline{border-right:1px solid #294055;margin:8px 6px 0 0;padding-right:15px}.event{position:relative;padding:0 0 17px}.event:before{content:"";position:absolute;right:-20px;top:4px;width:8px;height:8px;border-radius:50%;background:var(--cyan);box-shadow:0 0 10px currentColor}.event b{font-size:11px}.event p{font-size:10px;color:var(--dim);margin:5px 0 0}.version{color:var(--dim);font-size:10px;text-align:center;padding:14px}.version button{background:none;color:var(--gold);font-size:11px}.admin{border-color:#f59e0b66;box-shadow:0 18px 42px #0008,0 0 25px #f59e0b12}.admin h2,.admin .section-title{color:var(--gold)}.admin .bar i{background:linear-gradient(90deg,#fbbf24,#f59e0b)}.kv{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);font-size:10px}.kv span:first-child{color:var(--dim)}.toggle{background:#273449;border-radius:99px;width:42px;height:24px;min-height:24px;padding:3px;text-align:left}.toggle i{display:block;width:18px;height:18px;border-radius:50%;background:#93a5c0;transition:.2s}.toggle.on{background:#8b5a09}.toggle.on i{transform:translateX(-18px);background:#fbbf24}.admin-field{margin:9px 0}.admin-field label{font-size:10px;color:var(--dim);display:block;margin-bottom:5px}.admin-save{background:linear-gradient(100deg,#fbbf24,#d97706);color:#1b1000;border-radius:12px;padding:9px 14px;font-size:11px;font-weight:800}.admin-exit{width:100%;background:linear-gradient(110deg,#9f1239,#fb7185);border-radius:13px;margin-top:10px}.admin-hint{position:absolute;z-index:4;bottom:92px;left:50%;transform:translateX(-50%);background:#39270a;color:#fbbf24;border:1px solid #f59e0b66;padding:6px 12px;border-radius:99px;font-size:10px;display:none}.admin-hint.show{display:block}.hidden{display:none!important}.login-view{padding-top:0}.login-view.active{display:flex;justify-content:center}.admin-only{display:none}
+@media(max-height:699px){.news-frame{height:126px}.chart{height:80px}.balance{font-size:33px}.hero,.agent,.page-card{padding:14px}.view{padding-top:8px}.section-title{margin-top:11px}.login{padding:22px 18px 14px}.login h1{font-size:27px;margin-top:22px}.login .auth-subtitle{margin-bottom:20px}.auth-bottom{margin-top:18px}}
+@media(max-width:350px){.phone{padding-left:10px;padding-right:10px}.hero-grid{grid-template-columns:126px minmax(0,1fr);gap:9px}.news-frame{width:126px}.balance{font-size:29px}.metric b{font-size:11px}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}#field{display:none}.splash{display:none}}
+
+/* Griffin hero above the sign-in form */
+.login-hero{width:132px;height:117px;object-fit:contain;object-position:left center;margin:0 0 14px;filter:drop-shadow(0 12px 28px rgba(245,158,11,.2)) drop-shadow(0 4px 10px rgba(0,0,0,.55));animation:heroFloat 8s ease-in-out infinite}
+@keyframes heroFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+@media(max-height:699px){.login-hero{width:92px;height:82px;margin-bottom:10px}}
+
+/* Cinematic griffin intro + transparent mark */
+.brand img,.login-logo{object-fit:contain;background:transparent;border-radius:0;box-shadow:none}
+.login-logo{width:76px;height:76px;margin:4px 0 12px;filter:drop-shadow(0 0 16px rgba(245,158,11,.24))}
+#brandDock{position:fixed;z-index:24;top:calc(env(safe-area-inset-top) + 10px);right:14px;width:54px;height:54px;display:none;pointer-events:none}
+#brandDock img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 0 8px rgba(245,158,11,.28))}
+#brandDock.arrived img{animation:brandFlash .9s ease-out both}
+@keyframes brandFlash{0%{filter:drop-shadow(0 0 0 rgba(255,255,255,0));transform:scale(.94)}22%{filter:drop-shadow(0 0 8px #fff) drop-shadow(0 0 22px #fff) drop-shadow(0 0 42px rgba(255,255,255,.9));transform:scale(1.16)}48%{filter:drop-shadow(0 0 3px #fff) drop-shadow(0 0 12px rgba(255,255,255,.75));transform:scale(1)}100%{filter:drop-shadow(0 0 7px rgba(255,255,255,.24));transform:scale(1)}}
+.splash{position:fixed;inset:0;z-index:40;display:block;overflow:hidden;background:transparent;opacity:1;transition:opacity .45s ease}
+.splash-backdrop{position:absolute;inset:-22px;background:linear-gradient(rgba(2,8,18,.24),rgba(2,8,18,.36)),url("/static/brand/blackbird_stone_bg.webp") center/cover no-repeat;filter:blur(16px);transform:scale(1.04);animation:backdropResolve 1s ease-out forwards}
+@keyframes backdropResolve{from{filter:blur(16px);transform:scale(1.07);opacity:.62}to{filter:blur(0);transform:scale(1);opacity:1}}
+.splash-mark{position:absolute;left:50%;top:50%;width:min(76vw,62vh);height:min(76vw,62vh);object-fit:contain;transform:translate(-50%,-50%);opacity:1;filter:drop-shadow(0 18px 42px rgba(0,0,0,.5)) drop-shadow(0 0 26px rgba(245,158,11,.16));will-change:transform,left,top,width,height}
+.splash-copy{position:absolute;left:0;right:0;top:calc(50% + min(34vw,28vh));text-align:center;direction:ltr;opacity:0;animation:copyResolve .8s ease-out .15s forwards;pointer-events:none;text-shadow:0 3px 18px #000}
+@keyframes copyResolve{to{opacity:1}}
+.splash-word{font:clamp(34px,8vw,64px)/1 Georgia,serif;letter-spacing:.13em;color:#e8bd70}.splash-word span{color:#49d4d2}.splash-from{font:clamp(16px,3.8vw,25px)/1.5 Georgia,serif;letter-spacing:.14em;color:#e4c28d;margin-top:8px}.splash-tagline{font:italic clamp(12px,3vw,19px)/1.5 Georgia,serif;letter-spacing:.04em;color:#e5d6bd;margin-top:7px}
+.splash.hidden{display:none!important}
+.login-view.active{padding-top:76px}
+@media(prefers-reduced-motion:reduce){.splash-backdrop{animation:none!important;filter:none;transform:none}.login{transition:none}}
+
+/* Client-server heartbeat monitor */
+.ecg-monitor{width:clamp(72px,23vw,118px);height:34px;display:flex;align-items:center;gap:5px;flex:none;direction:ltr;opacity:.95}
+.ecg-monitor svg{width:100%;height:28px;overflow:visible}
+.ecg-track{fill:none;stroke:rgba(147,165,192,.28);stroke-width:1.2}
+.ecg-pulse{fill:none;stroke:var(--amber);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:180;stroke-dashoffset:180;filter:drop-shadow(0 0 3px currentColor)}
+.ecg-monitor.connected .ecg-pulse{stroke:var(--green)}
+.ecg-monitor.degraded .ecg-pulse{stroke:var(--amber)}
+.ecg-monitor.disconnected .ecg-pulse{stroke:var(--red);stroke-dashoffset:0;opacity:.55;animation:none}.ecg-monitor.probing .ecg-pulse{animation:ecgSweep .85s ease-out 1}.ecg-monitor.poor .ecg-pulse{stroke:var(--red)}
+@keyframes ecgSweep{to{stroke-dashoffset:0}}
+.ecg-meta{font-size:8px;white-space:nowrap;color:var(--dim);text-align:center;line-height:1.2}
+.ecg-meta b{display:block;font-size:9px;color:var(--txt);font-weight:700}
+.news-frame{width:144px;height:176px;position:relative;overflow:hidden;border-radius:20px;border:1px solid rgba(255,255,255,.13);background:linear-gradient(145deg,rgba(18,34,52,.96),rgba(4,11,22,.96));box-shadow:inset 0 0 24px rgba(34,211,238,.07)}
+.news-frame:before{content:"";position:absolute;inset:0;pointer-events:none;border:1px solid rgba(34,211,238,.09);border-radius:20px}
+.news-head{height:31px;padding:0 9px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);font-size:9px;color:var(--cyan)}
+.news-head span:last-child{font-size:8px;color:var(--dim)}
+.news-frame iframe{width:100%;height:calc(100% - 31px);border:0;display:block;background:transparent;color:var(--txt)}
+.nav{grid-template-columns:repeat(5,minmax(0,1fr))}
+.nav button{font-size:9px;min-width:0}
+.help-card h3{font-size:13px;margin:0 0 7px}.help-card p{font-size:10px;color:var(--dim);line-height:1.9;margin:0}.help-card{padding:14px;margin-bottom:10px}
+@media(max-width:350px){.brand img{width:36px;height:36px}.brandname{font-size:13px}.kill{padding:7px 8px;font-size:10px}.pill{padding:5px 7px}.news-frame{width:126px}.hero-grid{grid-template-columns:126px minmax(0,1fr)}.ecg-monitor{width:68px}.ecg-meta{font-size:7px}}
+</style></head>
+<body><canvas id="field" aria-hidden="true"></canvas><main class="phone" id="app">
+<section class="view login-view" id="loginView"><div class="login"><img class="login-hero" src="/static/brand/blackbird_mark.webp" alt="" aria-hidden="true" width="512" height="455"><div class="auth-kicker">NANDARK ACCESS</div><div class="auth-brand">BLACK<span>BIRD</span></div><h1>Welcome back.</h1><p class="auth-subtitle">Sign in to your BlackBird workspace.</p><div class="login-form"><div class="signin-wrap"><button class="github-signin" id="googleBtn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M21.6 12.23c0-.68-.06-1.33-.17-1.96H12v3.71h5.38a4.6 4.6 0 0 1-2 3.02v2.5h3.24c1.9-1.75 2.98-4.33 2.98-7.27Z"/><path fill="#34A853" d="M12 22c2.7 0 4.96-.9 6.62-2.44l-3.24-2.5c-.9.6-2.05.96-3.38.96-2.6 0-4.8-1.76-5.59-4.12H3.06v2.58A10 10 0 0 0 12 22Z"/><path fill="#FBBC05" d="M6.41 13.9a6 6 0 0 1 0-3.8V7.52H3.06a10 10 0 0 0 0 8.96l3.35-2.58Z"/><path fill="#EA4335" d="M12 5.98c1.47 0 2.79.5 3.82 1.49l2.87-2.87A9.6 9.6 0 0 0 12 2a10 10 0 0 0-8.94 5.52l3.35 2.58C7.2 7.74 9.4 5.98 12 5.98Z"/></svg><span>Continue with Google</span></button><div class="gsi-slot" id="gsiSlot" aria-hidden="true"></div></div><button class="github-signin alt" id="githubBtn" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 .5C5.73.5.5 5.73.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.56v-2.17c-3.2.7-3.88-1.37-3.88-1.37-.53-1.34-1.29-1.7-1.29-1.7-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.23-1.28-5.23-5.7 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.18 1.18a11 11 0 0 1 5.8 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.84 1.19 3.1 0 4.43-2.69 5.41-5.25 5.69.41.36.78 1.06.78 2.14v3.17c0 .31.21.68.8.56A11.51 11.51 0 0 0 23.5 12C23.5 5.73 18.27.5 12 .5Z"/></svg><span>Continue with GitHub</span></button><div class="auth-divider"><span>SECURE AUTHENTICATION</span></div><p class="auth-foot">Your account is verified by Google on the BlackBird server. BlackBird never asks for your Google password.</p><p class="auth-status" id="authStatus" role="status">Google sign-in uses the server session. If it is not configured, contact the administrator.</p><div class="auth-divider"><span>OR USE PASSWORD</span></div><form class="pass-form" id="passForm" method="post" action="/api/auth/password"><input id="passUser" name="username" autocomplete="username" placeholder="Username" aria-label="نام کاربری" required><input id="passPass" name="password" type="password" autocomplete="current-password" placeholder="Password" aria-label="رمز عبور" required><button class="pass-submit" id="passBtn" type="submit">Sign in</button></form><p class="auth-hint" id="passHint" hidden>هیچ کاربر محلی ساخته نشده است. مدیر باید با <span class="latin">scripts/add_user.py</span> یک کاربر بسازد.</p></div><div class="auth-bottom">BLACKBIRD <span>·</span> from NanDark</div></div></section>
+<section class="view" id="homeView"><header class="header"><div class="brand"><img id="realLogo" src="/static/brand/blackbird_mark.webp" alt="BlackBird"><div><div class="brandname">BLACK<span>BIRD</span></div><div class="sub">Trading OS · <span id="roleLabel">—</span></div></div></div><div class="ecg-monitor disconnected" id="ecgMonitor" role="status" aria-label="وضعیت ارتباط کلاینت و سرور"><svg viewBox="0 0 180 32" aria-hidden="true"><path class="ecg-track" d="M0 16H180"/><path class="ecg-pulse" d="M0 16H28L36 16L42 11L48 22L57 3L66 28L74 16H94L101 16L108 12L114 20L122 16H180"/></svg><div class="ecg-meta"><b id="ecgState">بدون اتصال</b><span id="ecgLatency">— ms</span></div></div><div class="spacer"></div><span class="pill"><i class="live-dot"></i> <span id="modePill">—</span></span><button class="kill" id="killBtn" aria-label="Kill Switch">KILL</button></header>
+<div class="glass hero"><div class="hero-grid"><div class="news-frame"><div class="news-head"><b>اخبار بازار</b><span id="newsState">در انتظار سرور</span></div><iframe id="newsFrame" title="اخبار بازار BlackBird" sandbox="allow-scripts" referrerpolicy="no-referrer" srcdoc="<!doctype html><html lang=fa dir=rtl><meta charset=utf-8><style>html{scrollbar-width:none}::-webkit-scrollbar{width:0;height:0}body{margin:0;padding:9px;color:#eaf2ff;background:transparent;font:11px Tahoma,sans-serif;overflow-x:hidden}.empty{color:#93a5c0;line-height:2}.item{padding:7px 0;border-bottom:1px solid #ffffff18}.item b{display:block;font-size:10px;line-height:1.7}.item small{color:#22d3ee;font-size:8px}.item p{color:#93a5c0;font-size:9px;line-height:1.7;margin:4px 0 0}</style><div id=feed class=empty>اخبار پس از اتصال به سرور نمایش داده می‌شوند.</div><script>addEventListener('message',e=>{if(e.data?.type!=='blackbird-news')return;const root=document.getElementById('feed');root.className='';root.replaceChildren();const items=e.data.items||[];if(!items.length){root.textContent='فعلاً خبری از سرور دریافت نشد.';return}for(const item of items.slice(0,8)){const box=document.createElement('div');box.className='item';const title=document.createElement('b');title.textContent=item.title||'خبر بدون عنوان';box.append(title);if(item.source){const src=document.createElement('small');src.textContent=item.source;box.append(src)}if(item.summary){const p=document.createElement('p');p.textContent=item.summary;box.append(p)}root.append(box)}});</script></html>"></iframe></div><div class="hero-data"><div class="eyebrow">موجودی کل</div><div class="balance latin"><span id="equityVal">—</span> <span class="growth latin" id="equityDelta" hidden>—</span></div><div class="muted" id="equityNote">وضعیت حساب از موتور خوانده می‌شود</div><canvas class="chart" id="equityChart" width="500" height="112"></canvas><div class="metrics"><div class="metric"><b class="latin" id="todayPnl">—</b><small>سود امروز</small></div><div class="metric"><b class="latin" id="sharpeVal">—</b><small>شارپ</small></div><div class="metric"><b class="latin" id="drawdownVal">—</b><small>حداکثر افت</small></div></div></div></div></div>
+<div class="section-title">تکنیک فعال <span class="muted latin" id="agentCode">—</span></div><div class="glass agent"><div class="agent-top"><svg class="ring" viewBox="0 0 72 72" role="img" aria-label="امتیاز تکنیک"><circle cx="36" cy="36" r="29" fill="none" stroke="#1c2a3d" stroke-width="6"/><circle id="agentRing" cx="36" cy="36" r="29" fill="none" stroke="#22d3ee" stroke-width="6" stroke-linecap="round" stroke-dasharray="0 182.2" transform="rotate(-90 36 36)"/><text id="agentScore" x="36" y="41" fill="#eef4ff" text-anchor="middle" font-size="15" font-weight="700">—</text></svg><div><div class="agent-name" id="agentName">—</div><div class="status" id="agentStatus">وضعیت موتور: —</div><div class="agent-desc" id="agentDesc">اطلاعات تکنیک از سرور خوانده می‌شود</div></div></div><div class="steps" id="agentSteps"><div class="step">○<br>تئوری</div><div class="step">○<br>بک‌تست</div><div class="step current">●<br>پیپر</div><div class="step">○<br>میکرولایو</div><div class="step">○<br>لایو</div></div></div>
+<div class="section-title">پوزیشن‌ها <button data-go="positions">همه ←</button></div><div id="homePositions"></div>
+<div class="section-title">ریسک در یک نگاه <button data-go="reports">گزارش ←</button></div><div class="risk-row"><div class="glass risk"><div class="muted">ریسک هر معامله</div><strong class="latin" id="riskTradeVal">—</strong><div class="bar"><i id="riskTradeBar" style="width:0%"></i></div><div class="muted latin" id="riskTradeMax">از —</div></div><div class="glass risk"><div class="muted">افت از سقف</div><strong class="latin" id="riskDdVal">—</strong><div class="bar"><i id="riskDdBar" style="width:0%"></i></div><div class="muted latin" id="riskDdMax">از —</div></div></div>
+</section>
+<section class="view" id="techView"><div class="section-title">تکنیک‌ها</div><div id="techList"></div></section>
+<section class="view" id="positionsView"><div class="section-title">پوزیشن‌های باز</div><div id="positionList"></div><div class="glass total"><div class="muted">جمع سود شناور</div><strong class="latin" id="floatingTotal">—</strong></div></section>
+<section class="view" id="reportsView"><div class="section-title">گزارش ریسک</div><div class="gauge-grid"><div class="glass gauge-card"><div class="muted">ریسک هر معامله</div><b class="latin" id="gTradeVal">—</b><div class="gauge"><i id="gTradeBar" style="width:0%"></i></div></div><div class="glass gauge-card"><div class="muted">زیان امروز</div><b class="latin" id="gDailyVal">—</b><div class="gauge"><i id="gDailyBar" style="width:0%"></i></div></div><div class="glass gauge-card"><div class="muted">افت از سقف</div><b class="latin" id="gDdVal">—</b><div class="gauge"><i id="gDdBar" style="width:0%"></i></div></div><div class="glass gauge-card"><div class="muted">درگیری سرمایه</div><b class="latin" id="gExpVal">—</b><div class="gauge"><i id="gExpBar" style="width:0%"></i></div></div></div><div class="section-title">راهنمای اعلان‌ها</div><div class="glass page-card legend"><span><i style="background:#fb7185"></i>قرمز · بحرانی</span><span><i style="background:#fbbf24"></i>زرد · هشدار متوسط</span><span><i style="background:#22d3ee"></i>فیروزه‌ای · اطلاعاتی</span><span><i style="background:#34d399"></i>سبز · عادی/سالم</span><span><i style="background:#a78bfa"></i>بنفش · سیستمی/اداری</span></div><div class="section-title">ژورنال ایجنت</div><div class="glass page-card"><div class="timeline" id="journalList"></div></div><div class="version">BlackBird <button id="buildBtn" aria-label="نسخه">v3.3.0</button></div></section>
+<section class="view" id="helpView"><div class="section-title">راهنمای BlackBird</div><div class="glass help-card"><h3>نمای کلی داشبورد</h3><p>خانه وضعیت حساب، تکنیک فعال، پوزیشن‌ها و شاخص‌های ریسک را نشان می‌دهد. همهٔ اعداد از وضعیت موتور خوانده می‌شوند؛ هر مقداری که موتور ثبت نکرده باشد «—» نمایش داده می‌شود.</p></div><div class="glass help-card"><h3>نوار ضربان ارتباط</h3><p>نوار کنار نام BlackBird وضعیت پاسخ سرور را از مسیر <span class="latin">/healthz</span> می‌سنجد. سبز یعنی پاسخ مناسب، زرد یعنی تأخیر بالا و قرمز یعنی عدم دسترسی.</p></div><div class="glass help-card"><h3>اخبار بازار</h3><p>کادر اخبار از مسیر <span class="latin">/api/news</span> داده می‌گیرد. سرور سرخط‌های کریپتو را از فیدهای رایگان می‌خواند و با کش کوتاه برمی‌گرداند.</p></div><div class="glass help-card"><h3>تکنیک‌ها و پوزیشن‌ها</h3><p>در تکنیک‌ها وضعیت راهبردها از بانک استراتژی دیده می‌شود. در پوزیشن‌ها جزئیات معاملات باز و در گزارش‌ها سنجه‌های ریسک و ژورنال موتور نمایش داده می‌شوند.</p></div><div class="glass help-card"><h3>امنیت و ورود</h3><p>ورود با حساب گوگل و روی سرور بررسی می‌شود. نشست در کوکی امن نگه داشته می‌شود. پنل ویژه فقط با نقش مدیر سیستم سرور باز می‌شود. دکمه KILL فقط برای مدیر سیستم کار می‌کند.</p></div></section><section class="view" id="adminView"><div class="section-title" style="color:var(--gold)">پنل ویژه ادمین</div><div class="glass page-card admin"><h2 style="font-size:17px">هویت و دسترسی</h2><div class="kv"><span>نام ادمین</span><b id="adminName">—</b></div><div class="kv"><span>نقش سرور</span><b id="adminRole">—</b></div><div class="kv"><span>شروع نشست</span><b id="adminDate" class="latin">—</b></div><div class="kv"><span>حالت موتور</span><b id="adminMode" class="latin">—</b></div></div><div class="glass page-card admin"><h2 style="font-size:16px">متغیرهای محیطی (پوشیده)</h2><div id="envRows"></div></div><div class="glass page-card admin"><h2 style="font-size:16px">ویرایش پنل</h2><div class="admin-field"><label>عنوان پنل</label><input class="edit-input" id="editTitle" value=""></div><div class="admin-field"><label>پیام خوش‌آمد</label><input class="edit-input" id="editWelcome" value=""></div><div class="admin-field"><label>پیام هشدار سیستم</label><input class="edit-input" id="editWarning" value=""></div><button class="admin-save" id="saveAdmin">ذخیره تغییرات</button></div><div class="glass page-card admin"><h2 style="font-size:16px">ژورنال موتور</h2><div class="timeline" id="adminJournal"></div></div><button class="admin-exit" id="adminExit">خروج از حالت ادمین</button></section>
+<nav class="nav hidden" id="bottomNav" aria-label="ناوبری اصلی"><button data-tab="home" class="active" aria-label="خانه"><i class="notice" style="background:#34d399"></i><svg viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg>خانه</button><button data-tab="tech" aria-label="تکنیک‌ها"><i class="notice" style="background:#22d3ee"></i><svg viewBox="0 0 24 24"><path d="m12 2 10 10-10 10L2 12z"/></svg>تکنیک‌ها</button><button data-tab="positions" aria-label="پوزیشن‌ها"><i class="notice" style="background:#fbbf24"></i><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3"/></svg>پوزیشن‌ها</button><button data-tab="reports" aria-label="گزارش"><i class="notice" style="background:#fb7185"></i><svg viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>گزارش</button><button data-tab="help" aria-label="راهنما"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.6 9a2.5 2.5 0 1 1 4.4 1.6c-1.2 1.1-2 1.5-2 3.4M12 17.5h.01"/></svg>راهنما</button></nav><div class="admin-hint" id="adminHint">0 / 7</div></main><div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div id="brandDock" aria-label="BlackBird brand"><img src="/static/brand/blackbird_mark.webp" alt="BlackBird"></div>
+<div class="splash" id="splash" aria-label="BlackBird intro">
+  <div class="splash-backdrop"></div>
+  <img class="splash-mark" id="splashMark" src="/static/brand/blackbird_mark.webp" alt="شیردال BlackBird">
+  <div class="splash-copy" id="splashCopy"><div class="splash-word">BLACK<span>BIRD</span></div><div class="splash-from">from NanDark</div><div class="splash-tagline">The manifestation of a Dream</div></div>
+</div>
+<script>
+"use strict";
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const ENDPOINTS={session:'/api/session',status:'/api/mobile/status',news:'/api/news',health:'/healthz',kill:'/api/kill',admin:'/api/panel',dashboard:'/dashboard'};
+const state={session:null,role:null,user:null,status:null,active:'home',admin:false,adminClicks:[]};
+const views={login:'loginView',home:'homeView',tech:'techView',positions:'positionsView',reports:'reportsView',help:'helpView',admin:'adminView'};
+
+function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('show');clearTimeout(toast.timer);toast.timer=setTimeout(()=>e.classList.remove('show'),2400)}
+function showView(name){state.active=name;Object.values(views).forEach(id=>$('#'+id).classList.remove('active'));$('#'+views[name]).classList.add('active');const nav=$('#bottomNav');nav.classList.toggle('hidden',!state.session||name==='login'||name==='admin');if(name!=='admin'){$$('#bottomNav button').forEach(b=>b.classList.toggle('active',b.dataset.tab===name));const n=$(`#bottomNav [data-tab="${name}"] .notice`);if(n)n.remove()}}
+async function api(path,options){const r=await fetch(path,Object.assign({cache:'no-store',credentials:'same-origin',headers:{'Accept':'application/json'}},options||{}));let data={};try{data=await r.json()}catch(e){}return {ok:r.ok,status:r.status,data}}
+const num=v=>typeof v==='number'&&isFinite(v);
+const DASH='—';
+function money(v){return num(v)?(v<0?'−$':'$')+Math.abs(v).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}):DASH}
+function signedMoney(v){return num(v)?(v<0?'−$':'+$')+Math.abs(v).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}):DASH}
+function pct(v,digits){return num(v)?(v*100).toFixed(digits==null?2:digits)+'%':DASH}
+function signedPct(v,digits){return num(v)?(v>0?'+':'')+(v*100).toFixed(digits==null?2:digits)+'%':DASH}
+function price(v){return num(v)?v.toLocaleString('en-US',{maximumFractionDigits:2}):DASH}
+function setText(id,value){const n=document.getElementById(id);if(n)n.textContent=value}
+
+/* ---------- session ---------- */
+async function loadSession(){const r=await api(ENDPOINTS.session);if(!r.ok||!r.data.authenticated){return null}return r.data.user}
+function enter(user){state.session=true;state.user=user;state.role=user.role;setText('roleLabel',user.role_label||user.role);$('#brandDock').style.display='block';$('#bottomNav').classList.remove('hidden');$('#loginView').classList.remove('auth-reveal');showView('home');loadStatus()}
+function logoutLocal(){state.session=null;state.user=null;state.role=null;showView('login')}
+
+/* ---------- Google sign-in: یک کلیک، پنجره واقعی گوگل ---------- */
+const gsi={clientId:'',script:false,overlay:false,init:false};
+function authStatus(t){const n=$('#authStatus');if(n)n.textContent=t}
+async function submitCredential(credential){
+  authStatus('در حال بررسی ورود روی سرور…');
+  const r=await api('/api/auth/google',{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify({credential})});
+  if(r.ok&&r.data.ok){authStatus('ورود موفق.');toast('خوش آمدید');enter(r.data.user);return}
+  authStatus((r.data&&r.data.error)||'ورود ناموفق بود.');
+}
+function gsiApi(){return (window.google&&google.accounts&&google.accounts.id)?google.accounts.id:null}
+function loadGsiScript(){return new Promise(done=>{
+  if(gsiApi()){done(true);return}
+  const s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.async=true;s.defer=true;
+  s.onload=()=>done(true);s.onerror=()=>done(false);document.head.appendChild(s);
+})}
+function renderGsiButton(){
+  const id=gsiApi(),slot=$('#gsiSlot'),btn=$('#googleBtn');
+  if(!id||!slot||!btn)return false;
+  if(!gsi.init){
+    id.initialize({client_id:(gsi.clientId||auth.clientId),ux_mode:'popup',auto_select:false,cancel_on_tap_outside:true,
+      callback:r=>{if(r&&r.credential)submitCredential(r.credential);else authStatus('ورود گوگل کامل نشد. دوباره تلاش کنید.')}});
+    gsi.init=true;
+  }
+  slot.replaceChildren();
+  try{
+    id.renderButton(slot,{type:'standard',theme:'filled_black',size:'large',shape:'pill',text:'continue_with',logo_alignment:'left',
+      width:Math.max(240,Math.round(btn.getBoundingClientRect().width)||330)});
+  }catch(e){return false}
+  gsi.overlay=slot.querySelector('iframe,div')!==null;
+  slot.classList.toggle('ready',gsi.overlay);
+  return gsi.overlay;
+}
+const auth={clientId:'',github:false,password:false,loaded:false};
+async function loadAuthOptions(){
+  if(auth.loaded)return auth;
+  const s=await api(ENDPOINTS.session);
+  auth.loaded=true;
+  const d=(s.ok&&s.data)||{};
+  auth.clientId=d.client_id||'';
+  auth.github=!!d.github_enabled;
+  auth.password=!!d.password_enabled;
+  const gh=$('#githubBtn');if(gh)gh.hidden=!auth.github;
+  const hint=$('#passHint');if(hint)hint.hidden=auth.password;
+  return auth;
+}
+async function prepareGsi(){
+  if(gsi.overlay)return true;
+  const a=await loadAuthOptions();
+  if(!a.clientId){authStatus('ورود گوگل روی سرور تنظیم نشده است. مدیر باید GOOGLE_CLIENT_ID و اعضای سازمان را تنظیم کند.');return false}
+  gsi.clientId=a.clientId;
+  if(!gsi.script){if(!await loadGsiScript()){authStatus('بارگذاری سرویس ورود گوگل ناموفق بود. اتصال شبکه را بررسی کنید.');return false}gsi.script=true}
+  if(renderGsiButton())return true;
+  authStatus('آماده‌سازی پنجره گوگل ناموفق بود. دوباره تلاش کنید.');
+  return false;
+}
+$('#googleBtn').onclick=async()=>{
+  if(location.protocol==='file:'){authStatus('برای ورود امن، داشبورد را از دامنه سرور باز کنید؛ اجرای فایل محلی نشست ندارد.');return}
+  if(gsi.overlay)return;
+  if(!await prepareGsi())return;
+  if(gsi.overlay)return;
+  authStatus('در حال باز کردن ورود گوگل…');
+  gsiApi().prompt();
+};
+addEventListener('resize',()=>{if(gsi.overlay)renderGsiButton()});
+
+/* ---------- GitHub و ورود با نام کاربری و رمز ---------- */
+$('#githubBtn').onclick=()=>{location.href='/api/auth/github/start'};
+$('#passForm').onsubmit=async e=>{
+  e.preventDefault();
+  const user=$('#passUser').value.trim(),pass=$('#passPass').value;
+  if(!user||!pass){authStatus('نام کاربری و رمز را بنویسید.');return}
+  const btn=$('#passBtn');btn.disabled=true;authStatus('در حال بررسی ورود…');
+  const r=await api('/api/auth/password',{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify({username:user,password:pass})});
+  btn.disabled=false;
+  if(r.ok&&r.data.ok){authStatus('ورود موفق.');toast('خوش آمدید');enter(r.data.user);return}
+  authStatus((r.data&&r.data.error)||'ورود ناموفق بود.');
+};
+const AUTH_MSG={nonmember:'این حساب عضو سازمان بلک‌برد نیست؛ فقط دموی کهکشان در دسترس است.',github_off:'ورود گیت‌هاب روی سرور تنظیم نشده است. مدیر باید GITHUB_CLIENT_ID و GITHUB_CLIENT_SECRET را تنظیم کند.',failed:'ورود گیت‌هاب ناموفق بود. دوباره تلاش کنید.',state:'درخواست ورود منقضی شد. دوباره تلاش کنید.',noemail:'گیت‌هاب ایمیل تأییدشده‌ای برنگرداند. ایمیل عمومی حساب را فعال کنید.'};
+function authFromQuery(){
+  const flag=new URLSearchParams(location.search).get('auth');
+  if(flag&&AUTH_MSG[flag]){authStatus(AUTH_MSG[flag]);history.replaceState(null,'',ENDPOINTS.dashboard)}
+}
+async function initLogin(){const a=await loadAuthOptions();if(a.clientId&&await loadGsiScript())renderGsiButton();authFromQuery()}
+
+/* ---------- KILL ---------- */
+$('#killBtn').onclick=async()=>{
+  if(!confirm('موتور متوقف شود؟ تا برداشتن پرچم، معاملهٔ جدید انجام نمی‌شود.'))return;
+  const r=await api(ENDPOINTS.kill,{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:'{}'});
+  if(r.ok&&r.data.ok){toast('موتور متوقف شد و در لاگ ثبت شد');loadStatus()}
+  else toast((r.data&&r.data.error)||'توقف ناموفق بود');
+};
+
+/* ---------- data ---------- */
+const KIND_FA={proposal:'پیشنهاد',order:'سفارش',closed:'بسته شد',halt:'توقف',resume:'ادامه',stale:'داده کهنه',cooldown:'کول‌داون',cooldown_start:'شروع کول‌داون',kill_switch:'Kill Switch',audit:'ممیزی',outcome:'نتیجه',decision:'تصمیم',council:'شورا',veto:'وتو',observe:'مشاهده',no_proposal:'بدون پیشنهاد'};
+function journalNode(e){const box=document.createElement('div');box.className='event';const b=document.createElement('b');b.textContent=KIND_FA[e.kind]||e.kind||'رخداد';const p=document.createElement('p');const when=num(e.at)?new Date(e.at*1000).toLocaleString('fa-IR'):'';p.textContent=[e.detail,when].filter(Boolean).join(' · ')||'جزئیات ثبت نشده';box.append(b,p);return box}
+function emptyCard(text){const d=document.createElement('div');d.className='glass page-card muted';d.textContent=text;return d}
+function positionCard(p,compact){const card=document.createElement('div');card.className='glass '+(compact?'mini-position':'position-card');const left=document.createElement('div');const sym=document.createElement('div');sym.className='symbol latin';sym.textContent=p.symbol||DASH;const side=document.createElement('div');side.className='muted';side.textContent=p.side==='long'?'لانگ':'شورت';left.append(sym,side);const pnl=document.createElement('b');pnl.className='latin '+(num(p.pnl)?(p.pnl>=0?'positive':'negative'):'');pnl.textContent=signedMoney(p.pnl);if(compact){card.append(left,pnl);return card}const head=document.createElement('div');head.className='position-head';head.append(left,pnl);const grid=document.createElement('div');grid.className='position-grid';[['قیمت ورود',price(p.entry)],['حجم',num(p.size)?String(p.size):DASH],['حد ضرر',price(p.stop)],['نوع پوزیشن',p.side==='long'?'لانگ':'شورت']].forEach(([k,v])=>{const pair=document.createElement('div');pair.className='data-pair';const small=document.createElement('small');small.textContent=k;const b=document.createElement('b');b.className='latin';b.textContent=v;pair.append(small,b);grid.append(pair)});card.append(head,grid);return card}
+
+function drawChart(values){const c=$('#equityChart'),ctx=c.getContext('2d'),w=c.width,h=c.height;ctx.clearRect(0,0,w,h);ctx.strokeStyle='rgba(147,165,192,.14)';ctx.lineWidth=1;for(let y=18;y<h;y+=28){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke()}
+ if(!values||values.length<2){ctx.fillStyle='rgba(147,165,192,.55)';ctx.font='13px Tahoma';ctx.textAlign='center';ctx.fillText('منحنی موجودی از موتور ثبت نشده',w/2,h/2+4);return}
+ const min=Math.min(...values),max=Math.max(...values),span=(max-min)||1;const pts=values.map((v,i)=>[i*w/(values.length-1),h-8-(v-min)/span*(h-20)]);const g=ctx.createLinearGradient(0,0,w,0);g.addColorStop(0,'#22d3ee');g.addColorStop(1,'#34d399');ctx.beginPath();pts.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.strokeStyle=g;ctx.lineWidth=3;ctx.shadowColor='#22d3ee';ctx.shadowBlur=8;ctx.stroke();ctx.shadowBlur=0;const q=pts[pts.length-1];ctx.beginPath();ctx.arc(q[0],q[1],5,0,Math.PI*2);ctx.fillStyle='#34d399';ctx.shadowColor='#34d399';ctx.shadowBlur=12;ctx.fill();ctx.shadowBlur=0}
+
+function renderStatus(s){state.status=s;const a=s.account||{},risk=s.risk||{},m=s.market||{};
+ setText('modePill',(s.engine&&s.engine.mode)||DASH);
+ setText('equityVal',money(a.equity));
+ const growth=$('#equityDelta');
+ const base=num(a.start_of_day)?a.start_of_day:num(a.peak)?a.peak:null;
+ if(num(a.today_pnl)&&num(base)&&base){growth.hidden=false;growth.textContent=(a.today_pnl>=0?'▲ +':'▼ ')+ (a.today_pnl/base*100).toFixed(2)+'%';growth.className='growth latin '+(a.today_pnl<0?'negative':'')}else{growth.hidden=true}
+ setText('equityNote',s.source==='engine'?('منبع: موتور · '+(s.engine.fresh?'داده تازه':'داده کهنه')):'وضعیت موتور در دسترس نیست');
+ setText('todayPnl',signedMoney(a.today_pnl));$('#todayPnl').className='latin '+(num(a.today_pnl)?(a.today_pnl>=0?'positive':'negative'):'');
+ setText('sharpeVal',num(a.sharpe)?a.sharpe.toFixed(2):DASH);
+ setText('drawdownVal',num(a.drawdown_pct)?'−'+(a.drawdown_pct*100).toFixed(2)+'%':DASH);
+ drawChart(s.equity_curve||[]);
+ const t=s.technique||{};
+ setText('agentCode',t.id?String(t.id).slice(-6):DASH);
+ setText('agentName',t.name||DASH);
+ setText('agentScore',num(t.score)?String(Math.round(t.score)):DASH);
+ const ring=$('#agentRing');ring.setAttribute('stroke-dasharray',num(t.score)?(t.score/100*182.2).toFixed(1)+' 182.2':'0 182.2');
+ let status='وضعیت موتور: '+(s.engine&&s.engine.available?(s.engine.fresh?'متصل و تازه':'متصل، داده کهنه'):'بدون داده');
+ if(a.halted)status+=' · متوقف';
+ setText('agentStatus',status);
+ setText('agentDesc',t.kind?('نوع: '+t.kind+' · رژیم: '+DASH):'تکنیک فعال از موتور گزارش نشده');
+ const steps=$('#agentSteps').children;for(const step of steps){step.className='step'+(step.textContent.includes('پیپر')?' current':'')}
+
+ const home=$('#homePositions');home.replaceChildren();
+ const positions=s.positions||[];
+ if(!positions.length)home.append(emptyCard('پوزیشن بازی از موتور گزارش نشده است.'));
+ positions.forEach(p=>home.append(positionCard(p,true)));
+
+ const list=$('#positionList');list.replaceChildren();
+ if(!positions.length)list.append(emptyCard('پوزیشن بازی گزارش نشده است.'));
+ positions.forEach(p=>list.append(positionCard(p,false)));
+ let total=0,any=false;positions.forEach(p=>{if(num(p.pnl)){total+=p.pnl;any=true}});
+ setText('floatingTotal',any?signedMoney(total):DASH);
+
+ setText('riskTradeVal',pct(risk.per_trade_pct));
+ setText('riskTradeMax',pct(risk.per_trade_pct)===DASH?'از —':'سقف '+pct(risk.per_trade_pct));
+ $('#riskTradeBar').style.width=num(risk.per_trade_pct)?Math.min(100,risk.per_trade_pct*100)+'%':'0%';
+ setText('riskDdVal',num(a.drawdown_pct)?'−'+(a.drawdown_pct*100).toFixed(2)+'%':DASH);
+ setText('riskDdMax',num(risk.max_drawdown_pct)?'از −'+(risk.max_drawdown_pct*100).toFixed(2)+'%':'از —');
+ $('#riskDdBar').style.width=num(a.drawdown_pct)&&num(risk.max_drawdown_pct)&&risk.max_drawdown_pct?Math.min(100,a.drawdown_pct/risk.max_drawdown_pct*100)+'%':'0%';
+
+ setText('gTradeVal',pct(risk.per_trade_pct)===DASH?DASH:pct(risk.per_trade_pct)+' / '+pct(risk.per_trade_pct));
+ $('#gTradeBar').style.width=num(risk.per_trade_pct)?Math.min(100,risk.per_trade_pct*100)+'%':'0%';
+ let dailyLoss=null;if(num(a.start_of_day)&&num(a.equity)&&a.start_of_day>0)dailyLoss=Math.max(0,(a.start_of_day-a.equity)/a.start_of_day);
+ setText('gDailyVal',num(dailyLoss)?(dailyLoss*100).toFixed(2)+' / −'+(num(risk.daily_loss_pct)?(risk.daily_loss_pct*100).toFixed(2):'—')+'%':DASH);
+ $('#gDailyBar').style.width=num(dailyLoss)&&num(risk.daily_loss_pct)&&risk.daily_loss_pct?Math.min(100,dailyLoss/risk.daily_loss_pct*100)+'%':'0%';
+ setText('gDdVal',num(a.drawdown_pct)?'−'+(a.drawdown_pct*100).toFixed(2)+' / −'+(num(risk.max_drawdown_pct)?(risk.max_drawdown_pct*100).toFixed(2):'—')+'%':DASH);
+ $('#gDdBar').style.width=num(a.drawdown_pct)&&num(risk.max_drawdown_pct)&&risk.max_drawdown_pct?Math.min(100,a.drawdown_pct/risk.max_drawdown_pct*100)+'%':'0%';
+ setText('gExpVal',pct(m.exposure_pct));
+ $('#gExpBar').style.width=num(m.exposure_pct)?Math.min(100,m.exposure_pct*100)+'%':'0%';
+
+ const journal=$('#journalList');journal.replaceChildren();
+ if(!(s.journal||[]).length)journal.append(emptyCard('ژورنالی از موتور دریافت نشد.'));
+ (s.journal||[]).forEach(e=>journal.append(journalNode(e)));
+
+ const tech=$('#techList');tech.replaceChildren();
+ (s.strategies||[]).forEach(st=>{const card=document.createElement('div');card.className='glass page-card';const code=document.createElement('div');code.className='tech-code latin';code.textContent=(st.id?String(st.id).slice(-6):DASH)+' · '+(st.status==='active'?'ACTIVE':String(st.status||'').toUpperCase());const title=document.createElement('div');title.className='tech-title';title.textContent=st.name||DASH;const copy=document.createElement('div');copy.className='tech-copy';copy.textContent='نوع: '+(st.kind||DASH)+' · رژیم: '+(st.regime||DASH)+' · استفاده: '+(num(st.uses)?st.uses:0);card.append(code,title,copy);tech.append(card)});
+ if(!(s.strategies||[]).length)tech.append(emptyCard('بانک استراتژی خالی است.'));
+ const note=document.createElement('div');note.className='glass page-card';const cp=document.createElement('div');cp.className='tech-copy';cp.textContent='امتیاز آمادگی تکنیک در وضعیت موتور ذخیره نمی‌شود؛ تا زمانی که موتور آن را ثبت نکند «—» می‌ماند.';note.append(cp);tech.append(note);
+ setText('buildBtn','v'+(s.version||DASH));
+ setText('adminMode',(s.engine&&s.engine.mode)||DASH);
+}
+
+async function loadStatus(){if(!state.session)return;const r=await api(ENDPOINTS.status);if(r.ok&&r.data&&r.data.ok)renderStatus(r.data)}
+
+/* ---------- admin ---------- */
+async function openAdmin(){
+  if(state.role!=='admin'){toast('فقط نقش مدیر سیستم می‌تواند پنل ویژه را باز کند');return}
+  const r=await api(ENDPOINTS.admin);
+  if(!(r.ok&&r.data.ok)){toast((r.data&&r.data.error)||'دسترسی به پنل ادمین ممکن نشد');return}
+  state.admin=true;const d=r.data;
+  setText('adminName',d.user&&d.user.name?d.user.name:DASH);
+  setText('adminRole',d.user&&d.user.role_label?d.user.role_label:DASH);
+  setText('adminDate',num(d.session_created_at)?new Date(d.session_created_at*1000).toLocaleString('fa-IR'):DASH);
+  setText('adminMode',d.mode||DASH);
+  const rows=$('#envRows');rows.replaceChildren();
+  (d.env||[]).forEach(item=>{const row=document.createElement('div');row.className='kv';const k=document.createElement('span');k.className='latin';k.textContent=item.key;const v=document.createElement('b');v.className='latin';v.textContent=item.value||DASH;row.append(k,v);rows.append(row)});
+  const panel=d.panel||{};$('#editTitle').value=panel.title||'';$('#editWelcome').value=panel.welcome||'';$('#editWarning').value=panel.warning||'';
+  const journal=$('#adminJournal');journal.replaceChildren();(d.journal||[]).forEach(e=>journal.append(journalNode(e)));
+  if(!(d.journal||[]).length)journal.append(emptyCard('ژورنالی ثبت نشده است.'));
+  showView('admin');
+}
+$('#saveAdmin').onclick=async()=>{
+  const r=await api(ENDPOINTS.admin,{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify({title:$('#editTitle').value,welcome:$('#editWelcome').value,warning:$('#editWarning').value})});
+  toast(r.ok&&r.data.ok?'تغییرات ذخیره شد':'ذخیره ناموفق بود');
+};
+$('#adminExit').onclick=()=>{state.admin=false;showView('home')};
+$('#buildBtn').addEventListener('click',()=>{
+  if(state.role!=='admin'){toast('فقط نقش مدیر سیستم می‌تواند پنل ویژه را باز کند');return}
+  const now=Date.now();state.adminClicks=state.adminClicks.filter(t=>now-t<2500);state.adminClicks.push(now);
+  const hint=$('#adminHint');hint.textContent=state.adminClicks.length+' / 7';hint.classList.add('show');
+  clearTimeout(window.hintTimer);window.hintTimer=setTimeout(()=>{hint.classList.remove('show');state.adminClicks=[]},2500);
+  if(state.adminClicks.length>=7){hint.classList.remove('show');state.adminClicks=[];openAdmin()}
+});
+
+$$('[data-tab]').forEach(b=>b.addEventListener('click',()=>showView(b.dataset.tab)));
+$$('[data-go]').forEach(b=>b.addEventListener('click',()=>showView(b.dataset.go)));
+
+/* ---------- server heartbeat + news ---------- */
+let heartbeatBusy=false;
+async function probeServer(){const badge=$('#ecgMonitor'),label=$('#ecgState'),latency=$('#ecgLatency');if(heartbeatBusy)return;
+ if(location.protocol==='file:'){badge.className='ecg-monitor disconnected';label.textContent='بدون سرور';latency.textContent='Local preview';return}
+ heartbeatBusy=true;badge.classList.add('probing');const started=performance.now(),controller=new AbortController(),timer=setTimeout(()=>controller.abort(),4500);
+ try{const r=await fetch(ENDPOINTS.health+'?t='+Date.now(),{cache:'no-store',signal:controller.signal,headers:{'Accept':'application/json'}});if(!r.ok)throw new Error('HTTP '+r.status);const ms=Math.round(performance.now()-started);const q=ms<350?'connected':'degraded';badge.className='ecg-monitor '+q+' probing';label.textContent=q==='connected'?'اتصال عالی':'تأخیر بالا';latency.textContent=ms+' ms'}
+ catch(e){badge.className='ecg-monitor disconnected';label.textContent=navigator.onLine?'سرور پاسخ نمی‌دهد':'اینترنت قطع';latency.textContent='Timeout / —'}
+ finally{clearTimeout(timer);heartbeatBusy=false;setTimeout(()=>badge.classList.remove('probing'),900)}}
+async function loadNews(){const label=$('#newsState'),frame=$('#newsFrame');if(location.protocol==='file:'){label.textContent='نیازمند سرور';return}
+ try{const r=await fetch(ENDPOINTS.news,{cache:'no-store',headers:{'Accept':'application/json'}});if(!r.ok)throw new Error('HTTP '+r.status);const payload=await r.json();const items=Array.isArray(payload)?payload:(Array.isArray(payload.items)?payload.items:[]);frame.contentWindow.postMessage({type:'blackbird-news',items},'*');label.textContent=items.length?'به‌روز':'بدون خبر'}
+ catch(e){label.textContent='عدم دسترسی';frame.contentWindow.postMessage({type:'blackbird-news',items:[]},'*')}}
+probeServer();$('#newsFrame').addEventListener('load',loadNews,{once:true});setInterval(probeServer,10000);window.addEventListener('online',probeServer);window.addEventListener('offline',()=>{const b=$('#ecgMonitor');b.className='ecg-monitor disconnected';setText('ecgState','اینترنت قطع');setText('ecgLatency','— ms')});setInterval(loadNews,60000);
+
+/* ---------- interactive dot field ---------- */
+const canvas=$('#field'),cx=canvas.getContext('2d');let W,H,D,points=[],waves=[],pointer={x:-1000,y:-1000};
+function resize(){D=Math.min(devicePixelRatio||1,1.5);W=innerWidth;H=innerHeight;canvas.width=W*D;canvas.height=H*D;canvas.style.width=W+'px';canvas.style.height=H+'px';cx.setTransform(D,0,0,D,0,0);points=[];
+const cell=22,occupied=new Map(),target=Math.floor(W*H/650);
+for(let n=0,tries=0;n<target&&tries<target*12;tries++){const x=8+Math.random()*(W-16),y=8+Math.random()*(H-16),gx=Math.floor(x/cell),gy=Math.floor(y/cell);let clear=true;
+for(let yy=gy-1;yy<=gy+1;yy++)for(let xx=gx-1;xx<=gx+1;xx++){const bucket=occupied.get(xx+','+yy)||[];for(const p of bucket)if(Math.hypot(p.x-x,p.y-y)<17)clear=false}
+if(clear){const p={x,y,phase:Math.random()*Math.PI*2,size:.55+Math.random()*.75};points.push(p);const k=gx+','+gy;if(!occupied.has(k))occupied.set(k,[]);occupied.get(k).push(p);n++}}}
+resize();addEventListener('resize',resize);
+function wave(x,y,strong){waves.push({x,y,t:performance.now(),power:strong?1:.48,life:strong?2450:1300,speed:strong?250:155,width:strong?34:27,spread:strong?3:2})}
+let lastRipple=0;addEventListener('pointermove',e=>{pointer={x:e.clientX,y:e.clientY};if(e.pointerType==='mouse'&&performance.now()-lastRipple>110){wave(pointer.x,pointer.y,false);lastRipple=performance.now()}});
+addEventListener('pointerdown',e=>{pointer={x:e.clientX,y:e.clientY};wave(e.clientX,e.clientY,true)});
+function fieldFrame(now){if(!$('#splash').classList.contains('hidden')){requestAnimationFrame(fieldFrame);return}cx.clearRect(0,0,W,H);waves=waves.filter(w=>now-w.t<w.life);
+for(const p of points){let energy=0,dx=0,dy=0;for(const w of waves){const age=(now-w.t)/1000,dist=Math.hypot(p.x-w.x,p.y-w.y),base=age*w.speed,fade=Math.max(0,1-age/(w.life/1000));
+for(let r=0;r<w.spread;r++){const radius=base-r*w.width*.82,ring=Math.max(0,1-Math.abs(dist-radius)/w.width);const e=ring*fade*w.power*(1-r*.19);if(e>energy){energy=e;dx=p.x-w.x;dy=p.y-w.y}}}
+const len=Math.hypot(dx,dy)||1,displace=energy*4.8,twinkle=.035+.035*(.5+.5*Math.sin(now*.0012+p.phase));const x=p.x+(dx/len)*displace,y=p.y+(dy/len)*displace;
+const a=Math.min(.76,twinkle+energy*.72);cx.fillStyle=energy>.22?'rgba(75,220,239,'+a+')':'rgba(156,184,211,'+a+')';cx.shadowColor=energy>.2?'#38d9ed':'#8eb6d2';cx.shadowBlur=energy>.2?5*energy:0;cx.beginPath();cx.arc(x,y,p.size+energy*1.05,0,Math.PI*2);cx.fill()}
+cx.shadowBlur=0;requestAnimationFrame(fieldFrame)}requestAnimationFrame(fieldFrame);
+
+/* ---------- intro ---------- */
+function afterIntro(){const splash=$('#splash');if(splash.classList.contains('hidden'))return;splash.classList.add('hidden');$('#loginView').classList.add('auth-reveal');$('#bottomNav').classList.add('hidden');if(state.session){$('#brandDock').style.display='block';$('#brandDock').classList.add('arrived');enter(state.user)}else{showView('login')}}
+async function runIntro(){const splash=$('#splash'),mark=$('#splashMark'),copy=$('#splashCopy'),dock=$('#brandDock');showView('login');$('#bottomNav').classList.add('hidden');
+ if(matchMedia('(prefers-reduced-motion:reduce)').matches){afterIntro();return}
+ await new Promise(r=>setTimeout(r,2400));
+ if(!state.session){
+   $('#loginView').classList.add('auth-reveal');
+   const fade=mark.animate([{opacity:1,transform:'translate(-50%,-50%) scale(1)'},{opacity:0,transform:'translate(-50%,-50%) scale(1.06)'}],{duration:450,easing:'ease-out',fill:'forwards'});
+   copy.animate([{opacity:1,filter:'blur(0)'},{opacity:0,filter:'blur(6px)'}],{duration:320,easing:'ease-out',fill:'forwards'});
+   await fade.finished;
+   splash.classList.add('hidden');
+   return;
+ }
+ const from=mark.getBoundingClientRect();dock.style.display='block';const to=dock.getBoundingClientRect();dock.style.visibility='hidden';
+ const dx=to.left-from.left,dy=to.top-from.top,scale=to.width/from.width;
+ mark.style.left=from.left+'px';mark.style.top=from.top+'px';mark.style.width=from.width+'px';mark.style.height=from.height+'px';mark.style.transform='none';mark.style.transformOrigin='top left';
+ $('#loginView').classList.add('auth-reveal');
+ const move=mark.animate([{transform:'translate(0px,0px) scale(1)'},{transform:`translate(${dx}px, ${dy}px) scale(${scale})`}],{duration:2600,easing:'cubic-bezier(.2,.72,.18,1)',fill:'forwards'});
+ copy.animate([{opacity:1,filter:'blur(0)'},{opacity:0,filter:'blur(8px)'}],{duration:500,easing:'ease-in',fill:'forwards'});
+ await move.finished;
+ mark.style.display='none';dock.style.visibility='visible';dock.classList.add('arrived');splash.classList.add('hidden');$('#bottomNav').classList.add('hidden');
+ if(state.session)enter(state.user)}
+
+(async function boot(){const user=await loadSession();if(user){state.session=true;state.user=user;state.role=user.role;setText('roleLabel',user.role_label||user.role)}runIntro();if(state.session)loadStatus();else initLogin()})();
+</script></body></html>

@@ -304,10 +304,17 @@ class TestHttpSurface(unittest.TestCase):
         self.assertEqual(status, 200)
         self.assertEqual(headers.get("X-Content-Type-Options"), "nosniff")
 
-    def test_dashboard_redirects_anonymous(self):
-        status, headers, _ = self.request("GET", "/dashboard")
-        self.assertEqual(status, 302)
-        self.assertEqual(headers.get("Location"), "/")
+    def test_dashboard_serves_login_page_for_anonymous(self):
+        status, headers, body = self.request("GET", "/dashboard")
+        self.assertEqual(status, 200)
+        self.assertIn("text/html", headers.get("Content-Type", ""))
+        self.assertIn("Content-Security-Policy", headers)
+        # صفحهٔ ورود واقعی و دکمهٔ گوگل، بدون دادهٔ خصوصی
+        self.assertIn(b'id="loginView"', body)
+        self.assertIn(b'id="googleBtn"', body)
+        self.assertIn(b'id="gsiSlot"', body)
+        self.assertIn(b"accounts.google.com/gsi/client", body)
+        self.assertNotIn(b"/api/overview", body)
 
     def test_guide_redirects_anonymous(self):
         status, _, _ = self.request("GET", "/guide")
@@ -333,12 +340,12 @@ class TestHttpSurface(unittest.TestCase):
 
     def test_static_revalidates_immediately(self):
         """CSS/JS نباید ۵ دقیقه در کش بماند؛ باید فوراً بازاعتبارسنجی شود."""
-        status, headers, _ = self.request("GET", "/static/app.js")
+        status, headers, _ = self.request("GET", "/static/guide.js")
         self.assertEqual(status, 200)
         self.assertEqual(headers.get("Cache-Control"), "no-cache")
         etag = headers.get("ETag")
         self.assertTrue(etag)
-        status2, _, body2 = self.request("GET", "/static/app.js",
+        status2, _, body2 = self.request("GET", "/static/guide.js",
                                          headers={"If-None-Match": etag})
         self.assertEqual(status2, 304)
         self.assertEqual(body2, b"")
@@ -442,14 +449,32 @@ class TestHttpSurface(unittest.TestCase):
         )
         self.assertEqual(status, 403)
 
-    def test_dashboard_and_guide_served_for_member(self):
-        for path in ("/dashboard", "/guide"):
-            status, headers, body = self.request("GET", path,
-                                                 headers=self.session_cookie("user"))
-            self.assertEqual(status, 200, path)
-            self.assertIn("text/html", headers.get("Content-Type", ""))
-            self.assertIn("Content-Security-Policy", headers)
-            self.assertIn(b"app.css", body)
+    def test_dashboard_serves_mobile_page_for_member(self):
+        status, headers, body = self.request("GET", "/dashboard",
+                                             headers=self.session_cookie("user"))
+        self.assertEqual(status, 200)
+        self.assertIn("text/html", headers.get("Content-Type", ""))
+        self.assertIn("Content-Security-Policy", headers)
+        self.assertIn(b"blackbird_mark.webp", body)
+        self.assertIn(b"/api/mobile/status", body)
+        self.assertIn(b"id=\"killBtn\"", body)
+        # نقش از سرور می‌آید، نه localStorage
+        self.assertNotIn(b"bb_role", body)
+
+    def test_dashboard_csp_allows_single_file_page(self):
+        _, headers, _ = self.request("GET", "/dashboard",
+                                     headers=self.session_cookie("user"))
+        csp = headers.get("Content-Security-Policy", "")
+        self.assertIn("style-src 'self' 'unsafe-inline'", csp)
+        self.assertIn("script-src 'self' 'unsafe-inline'", csp)
+
+    def test_guide_served_for_member(self):
+        status, headers, body = self.request("GET", "/guide",
+                                             headers=self.session_cookie("user"))
+        self.assertEqual(status, 200)
+        self.assertIn("text/html", headers.get("Content-Type", ""))
+        self.assertIn("Content-Security-Policy", headers)
+        self.assertIn(b"app.css", body)
 
     def test_secrets_are_masked(self):
         original = self.server.CFG.api_key
