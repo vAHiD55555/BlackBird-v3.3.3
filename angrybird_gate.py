@@ -117,6 +117,9 @@ class Gate:
     # ---------- ورود ----------
     def login(self, phrase: str, client_key: str) -> tuple[bool, str]:
         """(موفق؟، پیام). پیام هیچ‌وقت نمی‌گوید عبارت درست چیست."""
+        if not self.secret:
+            # بدون راز، توکن امضا نمی‌شود؛ گفتن «در باز شد» دروغ است.
+            return False, "دروازه روی سرور تنظیم نشده است: GATE_SECRET لازم است."
         if self.attempts.blocked(client_key):
             return False, "تلاش‌های زیاد. چند دقیقه بعد دوباره بگو."
         if self.check(phrase):
